@@ -1,0 +1,4 @@
+{
+  "name": "looklab",
+  "description": "Build, locally preview, verify, and deploy interactive self-service Looker hands-on labs as Looker Extension Framework portals with live Looker 4.0 API checkpoints, role-gated Consumer and Developer tracks, and automated admin provisioning runbooks."
+}

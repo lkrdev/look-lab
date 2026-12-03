@@ -1,0 +1,25 @@
+{
+  "title": "TheLook Retail Looker & Gemini Enablement Workshop",
+  "projectId": "ecommerce_lab",
+  "modelName": "ecommerce_lab",
+  "applicationName": "lab_companion",
+  "productionBranch": "master",
+  "modelSetName": "LookLab Workshop Models",
+  "dataAppsBonusEnabled": true,
+  "cohorts": [
+    {
+      "name": "Business Consumers & Analysts",
+      "track": "consumer",
+      "groupName": "LookLab Workshop Consumers",
+      "permissionSetName": "LookLab Consumer Permissions",
+      "roleName": "LookLab Consumer"
+    },
+    {
+      "name": "LookML Developers & Modelers",
+      "track": "developer",
+      "groupName": "LookLab Workshop Developers",
+      "permissionSetName": "LookLab Developer Permissions",
+      "roleName": "LookLab Developer"
+    }
+  ]
+}

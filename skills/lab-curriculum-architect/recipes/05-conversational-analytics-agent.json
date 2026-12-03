@@ -1,0 +1,50 @@
+{
+  "id": "consumers_4",
+  "numberLabel": "Part 4",
+  "title": "Conversational Analytics Data Agents & Verified Queries",
+  "durationLabel": "12 mins",
+  "points": 20,
+  "objective": "Create a personal Conversational Analytics Data Agent grounded on your governed Explore, configure behavioral System Instructions and an Explore Verified Query, and run a multi-turn investigation.",
+  "blocks": [
+    {
+      "kind": "steps",
+      "title": "Build, Ground & Test Your Personal Data Agent",
+      "items": [
+        {
+          "lead": "Create a New Data Agent",
+          "detail": "Open Manage agents (/agents), click New agent, select <MODEL> / <EXPLORE> as its data source, and add concise behavioral System Instructions.",
+          "links": [
+            { "label": "Open Manage Agents (/agents)", "href": "/agents" }
+          ]
+        },
+        {
+          "lead": "Add an Explore Verified Query",
+          "detail": "Scroll to Verified queries, click Add verified query -> Add an Explore query, pick your core dimensions and measures, and click Save on your Agent."
+        },
+        {
+          "lead": "Start a New Conversation & Audit Show Thinking",
+          "detail": "Click + New conversation directly at the top of your Agent page, run an investigation question plus a follow-up turn, and open Show thinking to verify the governed LookML query."
+        }
+      ]
+    }
+  ],
+  "checkpoint": {
+    "title": "Checkpoint 4: Verify Personal Data Agent, Verified Query & Conversation",
+    "hint": "Confirms your account owns an active Data Agent on <MODEL>/<EXPLORE> with behavioral instructions, >= 1 Verified Query, and >= 2 conversation messages.",
+    "passSummary": "Checkpoint 4 passed! Your Conversational Analytics Data Agent and conversation are verified.",
+    "failSummary": "Complete your Data Agent instructions, Verified Query, or conversation, then re-check.",
+    "workspace": "preserve",
+    "checks": [
+      {
+        "type": "ca_agent",
+        "model": "<MODEL>",
+        "explore": "<EXPLORE>",
+        "excludeAgentIds": ["<REFERENCE_AGENT_ID>"],
+        "minInstructionsLength": 80,
+        "minGoldenQueries": 1,
+        "minGoldenQueryFields": 2,
+        "minConversationMessages": 2
+      }
+    ]
+  }
+}

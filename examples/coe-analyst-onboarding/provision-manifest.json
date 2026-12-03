@@ -1,0 +1,18 @@
+{
+  "title": "Acme Finance Looker Onboarding",
+  "projectId": "acme_finance_analytics",
+  "modelName": "finance_core",
+  "applicationName": "finance_onboarding_lab",
+  "productionBranch": "main",
+  "modelSetName": "Acme Finance Onboarding Models",
+  "dataAppsBonusEnabled": false,
+  "cohorts": [
+    {
+      "name": "Finance Analysts",
+      "track": "consumer",
+      "groupName": "Acme Finance Onboarding Cohort",
+      "permissionSetName": "Acme Finance Onboarding Consumer Permissions",
+      "roleName": "Acme Finance Onboarding Analyst"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "looklab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-service Looker hands-on lab builder: agent plugin, local preview workbench, declarative verifier engine, and Looker Extension packager.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "auth:pkce": "node scripts/auth-login.mjs",
+    "preview:start": "node preview-server/start-preview.mjs",
+    "preview:stop": "node preview-server/stop-preview.mjs",
+    "preview:fg": "node preview-server/serve.mjs",
+    "verify": "node scripts/verify-lab.mjs",
+    "sync-manifest": "node scripts/sync-manifest.mjs",
+    "provision": "node scripts/provision-looker.mjs",
+    "build:adapters": "sh tools/build-adapters.sh",
+    "test:core": "npm --prefix templates/lab-companion-core test",
+    "test": "npm --prefix templates/lab-companion-core test && node --test scripts/__tests__/*.test.mjs"
+  }
+}

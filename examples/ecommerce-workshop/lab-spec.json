@@ -1,0 +1,917 @@
+{
+  "schemaVersion": "1.0",
+  "toolkitVersion": "1.0.0",
+  "branding": {
+    "portalTitle": "Looker Enablement Lab Portal",
+    "portalSubtitle": "Hands-On Analytics, Semantics & AI",
+    "orgName": "TheLook Retail Enablement",
+    "consumerHeroEyebrow": "Looker Hands-On Enablement · Data Consumers & Explorers",
+    "developerHeroEyebrow": "Looker Hands-On Enablement · Interactive Lab Companion",
+    "consumerHeroIntro": "Build practical confidence with Looker step by step—starting from curated Boards and interactive Dashboards (with Dashboard Agents), jump-starting live analysis with Explore & Insight Assistant, building your own Dashboard from scratch, asking questions with Conversational Analytics, and trying the optional Governed Data Apps bonus.",
+    "developerHeroIntro": "Build fluency sequentially across two tracks: start in Data Consumers & Explorers (Boards, interactive Dashboards, Explore Next & Insight Assistant, building a Dashboard from scratch, and Conversational Analytics), then advance to Data Modelers (LookML performance tuning, cross-view semantic metrics, and governed Data Apps).",
+    "branchPrefix": "lab/",
+    "artifactNamespace": "ecommerce_lab_progress",
+    "authoringTracks": {
+      "enabled": true,
+      "primaryLabel": "Looker Web IDE",
+      "secondaryLabel": "Antigravity + looker-cli"
+    }
+  },
+  "looker": {
+    "projectId": "ecommerce_lab",
+    "modelName": "ecommerce_lab",
+    "exploreName": "order_items",
+    "applicationName": "lab_companion",
+    "applicationLabel": "TheLook Retail Enablement Lab Portal",
+    "starterLookmlDashboardId": "ecommerce_lab::operations_pulse",
+    "sharedBoardId": "101",
+    "sharedDashboardId": "201",
+    "referenceAgentId": "reference_agent_id",
+    "scratchSchema": "looker_scratch",
+    "consumerHomeCards": [
+      {
+        "icon": "board",
+        "title": "Curated Team Board",
+        "codeLabel": "Board #101",
+        "linkLabel": "Open Board",
+        "href": "/boards/101"
+      },
+      {
+        "icon": "dashboard",
+        "title": "Certified Pulse Dashboard",
+        "codeLabel": "Dashboard #201",
+        "linkLabel": "Open Dashboard",
+        "href": "/dashboards/201"
+      },
+      {
+        "icon": "folder",
+        "title": "Personal Sandbox Folder",
+        "codeLabel": "#{{personalFolderId}}",
+        "linkLabel": "Open Folder",
+        "href": "/folders/{{personalFolderId}}"
+      }
+    ]
+  },
+  "orientation": {
+    "includeDeveloperModeGuide": true,
+    "consumerSummaryRows": [
+      {
+        "area": "Data Consumers & Explorers (Parts 1–4)",
+        "checksSummary": "Verifies your personal Tile Alert/Schedule, Personal Board with custom-filtered dashboard pin, pivoted Explore Look with custom calculation, purpose-built Personal Folder dashboard, and personal Conversational Analytics Data Agent + conversation."
+      },
+      {
+        "area": "Bonus: Governed Data Apps",
+        "checksSummary": "Verifies your temporary self-service Looker API3 key is active and your iterated Data App is published directly into your Personal Folder."
+      }
+    ],
+    "developerSummaryRows": [
+      {
+        "area": "Data Modelers (Modules 1–3)",
+        "checksSummary": "Verifies your personal Dev Mode branch, 0 LookML Validator errors, default date guardrail, compact Aggregate Awareness SQL rewrite, and live BigQuery invariants for financial, cohort, and SLA metrics."
+      }
+    ]
+  },
+  "liveWidgets": {
+    "revenue_gap": {
+      "kind": "metric_banner",
+      "title": "Live Baseline Check: The Revenue Illusion on ecommerce_lab::order_items",
+      "developerOnly": true,
+      "workspace": "preserve",
+      "query": {
+        "model": "ecommerce_lab",
+        "view": "order_items",
+        "fields": ["order_items.status", "order_items.total_sale_price"],
+        "filters": { "order_items.order_id": "NOT NULL" },
+        "limit": "20"
+      },
+      "statusField": "order_items.status",
+      "amountField": "order_items.total_sale_price",
+      "excludedStatuses": ["Cancelled", "Returned"],
+      "totalLabel": "Gross Total Sale Price (All Statuses)",
+      "excludedLabel": "Cancelled & Returned Overstatement",
+      "shareLabel": "Share Overstating Realized Revenue",
+      "currencyPrefix": "$"
+    },
+    "cert_benchmarks": {
+      "kind": "benchmark_table",
+      "title": "Live Dev-Mode Semantic Benchmarks (Top Categories, Channels & SLA Tiers)",
+      "buttonLabel": "Load Live Dev Benchmarks",
+      "emptyHint": "After saving Modules 2 & 3 in Development Mode, click Load Live Dev Benchmarks to verify your exact live figures.",
+      "developerOnly": true,
+      "workspace": "dev",
+      "sections": [
+        {
+          "title": "Top 5 Categories by Net Revenue",
+          "query": {
+            "model": "ecommerce_lab",
+            "view": "order_items",
+            "fields": ["products.category", "order_items.net_revenue", "order_items.net_gross_margin", "order_items.return_rate"],
+            "filters": { "order_items.order_id": "NOT NULL" },
+            "sorts": ["order_items.net_revenue desc"],
+            "limit": "5"
+          },
+          "columns": [
+            { "field": "products.category", "label": "Category", "format": "text" },
+            { "field": "order_items.net_revenue", "label": "Net Revenue", "format": "usd" },
+            { "field": "order_items.net_gross_margin", "label": "Net Margin", "format": "usd" },
+            { "field": "order_items.return_rate", "label": "Return Rate", "format": "percent1" }
+          ]
+        },
+        {
+          "title": "Fulfillment Speed Tiers",
+          "query": {
+            "model": "ecommerce_lab",
+            "view": "order_items",
+            "fields": ["order_items.fulfillment_speed_tier", "order_items.order_count", "order_items.average_delivery_lead_time"],
+            "filters": { "order_items.order_id": "NOT NULL" },
+            "sorts": ["order_items.order_count desc"],
+            "limit": "10"
+          },
+          "columns": [
+            { "field": "order_items.fulfillment_speed_tier", "label": "SLA Tier", "format": "text" },
+            { "field": "order_items.order_count", "label": "Order Count", "format": "int" },
+            { "field": "order_items.average_delivery_lead_time", "label": "Avg Lead Time (Days)", "format": "decimal2" }
+          ]
+        }
+      ]
+    }
+  },
+  "labs": [
+    {
+      "id": "consumers",
+      "track": "consumer",
+      "tier": "core",
+      "requiresDeveloper": false,
+      "badgeText": "Data Consumers & Explorers",
+      "consumerBadgeText": "Data Consumers & Explorers",
+      "shortTitle": "Data Consumers & Explorers",
+      "title": "Data Consumers & Explorers: Dashboards, Boards, Explores & AI",
+      "subtitle": "Sequential Morning Track · Curated Boards, Certified Dashboards, Explore Interface, Build Your Own Dashboard & Data Agents",
+      "consumerSubtitle": "Sequential Hands-On Track · Curated Boards, Certified Dashboards, Explore Interface, Build Your Own Dashboard & Data Agents",
+      "durationLabel": "60 mins",
+      "personaLabel": "Business Users, Analysts & All Attendees",
+      "tasks": [
+        {
+          "id": "consumers_1a",
+          "labId": "consumers",
+          "numberLabel": "Part 1A",
+          "title": "Goals, Looker Content Types & Interactive Dashboards",
+          "durationLabel": "12 mins",
+          "points": 20,
+          "objective": "Understand how Looker connects live BigQuery tables to Boards, Dashboards, Looks, and Explores, then practice cascading Linked Filters, Interactive Parameters, Dashboard Agents (Chat with this dashboard), Downloads, and Private Alerts or Schedules.",
+          "blocks": [
+            {
+              "kind": "prose",
+              "title": "Workshop Goal: From Consuming Certified Dashboards to Building Your Own Insights",
+              "paragraphs": [
+                "Looker queries live BigQuery tables through a governed Explore—using predefined join patterns that dynamically join only the tables each query needs—so every Dashboard tile, Saved Look, Board shortcut, and Conversational Analytics answer shares one trusted source of truth."
+              ]
+            },
+            {
+              "kind": "diagram",
+              "diagramId": "content_ecosystem",
+              "title": "Looker Content Hierarchy: From BigQuery Tables to Dashboards, Boards & AI",
+              "caption": "Permissions live on Folders; Boards sit on top as curated hubs bundling Dashboards, Looks, Explores, and Data Agents without duplicating content."
+            },
+            {
+              "kind": "steps",
+              "title": "Hands-On Walkthrough — Curated Boards, Linked Filters, Dashboard Agents & Private Alerts",
+              "items": [
+                {
+                  "lead": "Tour the Curated Team Board",
+                  "detail": "Open Operations & Commercial Hub (/boards/101) to see a single Board curating a certified Dashboard, a saved Look, a self-service Explore link, and a Reference AI Agent, then open TheLook Operations & Merchandising Pulse (/dashboards/201).",
+                  "links": [
+                    { "label": "Open Curated Board (#101)", "href": "/boards/101" },
+                    { "label": "Open Pulse Dashboard (#201)", "href": "/dashboards/201" }
+                  ]
+                },
+                {
+                  "lead": "Test Cascading Linked Filters (Country -> State & Department -> Category)",
+                  "detail": "Select Australia in the Country filter, then reopen State (Linked to Country) to observe Looker narrowing choices to only the 8 Australian states and territories."
+                },
+                {
+                  "lead": "Ask Beyond the Dashboard With the Dashboard Agent",
+                  "detail": "Click the Gemini sparkle icon (Chat with this dashboard) in the top-right dashboard toolbar and ask about Distribution Centers and Customer Gender—attributes not displayed on the visible tiles.",
+                  "code": "Which distribution centers have the longest average shipping time and highest item return rate, and how do sales split by customer gender?",
+                  "codeLanguage": "text"
+                },
+                {
+                  "lead": "Configure a Private Threshold Alert OR Scheduled Delivery",
+                  "detail": "Hover over the Item Return Rate KPI card, click the Bell icon (Alerts), switch Permissions to Private: Only you, and click Save Alert—or open the dashboard three-dot menu -> Schedule delivery."
+                }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 1A: Verify Your Personal Alert or Scheduled Delivery",
+            "hint": "Confirms your Looker user account owns at least one active Tile Alert (recommended: Permissions = Private: Only you) or Scheduled Delivery.",
+            "passSummary": "Checkpoint 1A passed! Your personal Dashboard Alert or Scheduled Delivery is verified.",
+            "failSummary": "Create your own active Tile Alert (Permissions: Private: Only you) or Scheduled Delivery on Operations & Merchandising Pulse, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "dashboard_activity",
+                "id": "dashboard_alert_or_schedule",
+                "label": "Personal Tile Alert or Scheduled Delivery created by your account",
+                "requireMode": "any",
+                "sources": ["alerts", "schedules"],
+                "enforceOwnerMatch": true,
+                "failDetail": "Open Operations & Merchandising Pulse (/dashboards/201), hover over Item Return Rate, click Alerts, set Permissions to Private: Only you, and click Save Alert—OR save a Scheduled Delivery."
+              }
+            ]
+          }
+        },
+        {
+          "id": "consumers_1b",
+          "labId": "consumers",
+          "numberLabel": "Part 1B",
+          "title": "Saving Filtered Dashboard Views to Your Own Board",
+          "durationLabel": "10 mins",
+          "points": 20,
+          "objective": "Avoid dashboard duplication by creating a personal Board with a named first section and pinning a custom-filtered slice of the certified dashboard.",
+          "blocks": [
+            {
+              "kind": "challenge",
+              "variant": "hands_on",
+              "badgeLabel": "Hands-On 1B",
+              "title": "Create Your Personal Board & Pin a Custom-Filtered Dashboard Slice",
+              "scenario": "Create a personal Board with a named first section (for example, Merchandising Overview), filter Operations & Merchandising Pulse to Australia, click Update, and pin it with Include custom filter values enabled.",
+              "targetFile": "Looker Left Nav (+ Create -> Board) & Dashboard #201",
+              "targetIdentifiers": ["+ Create -> Board", "Include custom filter values"],
+              "links": [
+                { "label": "Open Pulse Dashboard (#201)", "href": "/dashboards/201" }
+              ],
+              "criteria": [
+                { "tag": "Personal Board", "requirement": "Create a personal Board via + Create -> Board and name your first section." },
+                { "tag": "Custom Filter Pin", "requirement": "Apply a filter on /dashboards/201, click Update, click Add to boards, and toggle Include custom filter values ON." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 1B: Verify Personal Board With Filtered Bookmark",
+            "hint": "Searches your personal Boards via /boards/search for a custom-filtered pin to Operations & Merchandising Pulse.",
+            "passSummary": "Checkpoint 1B passed! Your Personal Board with custom-filtered dashboard bookmark is live.",
+            "failSummary": "Pin Operations & Merchandising Pulse to your Personal Board with Include custom filter values enabled, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "personal_board_pin",
+                "excludeBoardIds": ["101"],
+                "targetDashboardIds": ["201"],
+                "targetLookmlDashboardIds": ["ecommerce_lab::operations_pulse"],
+                "requireCustomFilterUrl": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "consumers_2",
+          "labId": "consumers",
+          "numberLabel": "Part 2",
+          "title": "Explore Next, Insight Assistant, Pivots, Calculations & Visualization Polish",
+          "durationLabel": "15 mins",
+          "points": 20,
+          "objective": "Start with Insight Assistant in Explore Next, add an analytical Pivot and Table Calculation, refine visuals with Style and Visualization Assistant, inspect compiled BigQuery SQL, and save as a Look.",
+          "blocks": [
+            {
+              "kind": "diagram",
+              "diagramId": "explore_anatomy",
+              "title": "Anatomy of Looker Explore Next & Insight Assistant"
+            },
+            {
+              "kind": "challenge",
+              "variant": "hands_on",
+              "badgeLabel": "Hands-On 2",
+              "title": "Insight Assistant -> Pivot + Custom Calculation -> Save Look",
+              "scenario": "Ask Insight Assistant for monthly sales over the last 12 months, click Insert, add a Pivot on Users > Traffic Source, add a Table Calculation or Custom Measure, optionally hide raw columns and polish using Style or Visualization Assistant, and save as a Look in Personal Folder #{{personalFolderId}}.",
+              "targetFile": "Explore (1) Orders, Items and Users -> Personal Folder (#{{personalFolderId}})",
+              "targetIdentifiers": ["Ask Insight Assistant", "Users > Traffic Source (Pivot)", "+ Add -> Table Calculation", "Save or share -> Save as a Look"],
+              "links": [
+                { "label": "Open Explore: Orders, Items and Users", "href": "/explore/ecommerce_lab/order_items" },
+                { "label": "Open Personal Folder (#{{personalFolderId}})", "href": "/folders/{{personalFolderId}}" }
+              ],
+              "criteria": [
+                { "tag": "Pivot Dimension", "requirement": "Keep at least one pivoted dimension active (such as Users > Traffic Source)." },
+                { "tag": "Custom Calculation", "requirement": "Add a Table Calculation or Custom Measure via Configure -> Custom Fields -> + Add." },
+                { "tag": "Saved Look", "requirement": "Save to Personal Folder #{{personalFolderId}} via Save or share -> Save as a Look." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 2: Verify Pivoted Explore Look With Calculation",
+            "hint": "Inspects Personal Folder #{{personalFolderId}} for a saved Look on order_items with >= 1 pivot and a custom calculation.",
+            "passSummary": "Checkpoint 2 passed! Pivoted Explore query and custom calculation verified.",
+            "failSummary": "Save your pivoted Explore query with at least one Custom Field or Table Calculation to your Personal Folder, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "personal_look",
+                "model": "ecommerce_lab",
+                "explore": "order_items",
+                "exploreLabel": "(1) Orders, Items and Users",
+                "minPivots": 1,
+                "requireDynamicFields": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "consumers_3",
+          "labId": "consumers",
+          "numberLabel": "Part 3",
+          "title": "Building a Purpose-Built Dashboard From Scratch",
+          "durationLabel": "11 mins",
+          "points": 20,
+          "objective": "Create a brand-new dashboard in your Personal Folder with >= 2 visualization tiles and an interactive Dashboard Filter or Markdown Text context tile.",
+          "blocks": [
+            {
+              "kind": "challenge",
+              "variant": "hands_on",
+              "badgeLabel": "Hands-On 3",
+              "title": "Assemble a Purpose-Built Dashboard in Personal Folder #{{personalFolderId}}",
+              "scenario": "Avoid cloning existing dashboards—build a clean 2+ tile dashboard from scratch in Personal Folder #{{personalFolderId}} with an interactive Dashboard Filter or Markdown context tile.",
+              "targetFile": "Personal Folder (#{{personalFolderId}}) -> + Create -> Dashboard",
+              "targetIdentifiers": ["+ Create -> Dashboard", "Add -> Visualization", "Add -> Text", "Filters -> Add Filter"],
+              "links": [
+                { "label": "Open Personal Folder (#{{personalFolderId}})", "href": "/folders/{{personalFolderId}}" }
+              ],
+              "criteria": [
+                { "tag": "2+ Tiles", "requirement": "Include at least 2 visualization tiles." },
+                { "tag": "Filter or Text", "requirement": "Add an interactive Dashboard Filter (wired via Tiles to Update) or Markdown Text header / tile Note and click Save." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 3: Verify Purpose-Built Dashboard in Personal Folder",
+            "hint": "Confirms Personal Folder #{{personalFolderId}} contains a new user-built dashboard with >= 2 visualizations and a Filter or Text/Note context.",
+            "passSummary": "Checkpoint 3 passed! Your purpose-built dashboard in Personal Folder is live.",
+            "failSummary": "Build a dashboard from scratch in your Personal Folder with >= 2 visualizations and a Filter or Text tile, then click Save.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "scratch_dashboard",
+                "excludeLookmlLinkIds": ["ecommerce_lab::operations_pulse"],
+                "excludeInlineExtensions": true,
+                "minVisTiles": 2,
+                "requireFilterOrTextOrNote": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "consumers_4",
+          "labId": "consumers",
+          "numberLabel": "Part 4",
+          "title": "Conversational Analytics Data Agents & Verified Queries",
+          "durationLabel": "12 mins",
+          "points": 20,
+          "objective": "Create a personal Conversational Analytics Data Agent grounded on order_items, configure behavioral instructions and an Explore Verified Query, and test it via + New conversation.",
+          "blocks": [
+            {
+              "kind": "steps",
+              "title": "Create, Ground & Test Your Personal Data Agent",
+              "items": [
+                {
+                  "lead": "Create Your Agent & Behavioral System Instructions",
+                  "detail": "Open Manage agents (/agents), click New agent, select ecommerce_lab / order_items, and add behavioral instructions pairing revenue metrics with return rate.",
+                  "links": [
+                    { "label": "Open Manage Agents (/agents)", "href": "/agents" }
+                  ]
+                },
+                {
+                  "lead": "Add an Explore Verified Query",
+                  "detail": "Under Verified queries, click Add verified query -> Add an Explore query, pick products.category, order_items.total_sale_price, and order_items.return_rate, and save your Agent."
+                },
+                {
+                  "lead": "Start a New Conversation & Audit Show Thinking",
+                  "detail": "Click + New conversation at the top of your Agent page, submit an analytical question plus a follow-up, and inspect Show thinking."
+                }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 4: Verify Personal Data Agent, Verified Query & Conversation",
+            "hint": "Confirms your account owns an active Data Agent on ecommerce_lab::order_items with behavioral instructions, >= 1 Verified Query, and >= 2 messages.",
+            "passSummary": "Congratulations! You have completed all 100 points of Data Consumers & Explorers!",
+            "failSummary": "Complete the remaining Agent configuration or conversation steps above, then click Check My Progress.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "ca_agent",
+                "model": "ecommerce_lab",
+                "explore": "order_items",
+                "excludeAgentIds": ["reference_agent_id"],
+                "minInstructionsLength": 80,
+                "minGoldenQueries": 1,
+                "minGoldenQueryFields": 2,
+                "minConversationMessages": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "modelers",
+      "track": "developer",
+      "tier": "core",
+      "requiresDeveloper": true,
+      "badgeText": "Data Modelers",
+      "shortTitle": "Data Modelers (LookML)",
+      "title": "Data Modelers: AI-Assisted LookML, Performance & Semantic Tuning",
+      "subtitle": "Afternoon Developer Track · Datagroups, Partition Guardrails, Compact Aggregate Tables & Cross-View Semantic Metrics",
+      "durationLabel": "45 mins",
+      "personaLabel": "Data Engineers, Analytics Engineers & LookML Developers",
+      "tasks": [
+        {
+          "id": "modelers_task1",
+          "labId": "modelers",
+          "numberLabel": "Module 1",
+          "title": "Semantic Architecture, Isolated Branch, Guardrails & Compact Aggregate Table",
+          "durationLabel": "15 mins",
+          "points": 35,
+          "supportsWorkflowToggle": true,
+          "objective": "Dovetail morning findings into LookML—branch from master in Development Mode, inspect baseline Explore scans, add a daily datagroup and 90-day conditionally_filter guardrail, and create a compact ~130-row Aggregate Awareness rollup table.",
+          "blocks": [
+            {
+              "kind": "prose",
+              "title": "From Morning Consumer to Afternoon Modeler: Solving 3 Semantic Gaps Centrally",
+              "paragraphs": [
+                "In the morning track you noticed unbounded Explore scans, gross sales inflated by Cancelled and Returned orders, and missing SLA fulfillment tiers. This afternoon you encode those guardrails, compact rollups, cross-view metrics, and Native Derived Table (NDT) cohorts once in LookML so every Dashboard, Look, Data App, and Conversational Analytics agent inherits them automatically."
+              ]
+            },
+            {
+              "kind": "diagram",
+              "diagramId": "modeler_sdlc_perf",
+              "title": "LookML Development Lifecycle & 4-Layer Query Performance Stack"
+            },
+            {
+              "kind": "steps",
+              "mode": "web_ide",
+              "title": "Step 1.1 (Looker Web IDE) — Turn Development Mode ON, Branch From master & Inspect Explore",
+              "items": [
+                {
+                  "lead": "Turn Development Mode ON & Create Branch From master",
+                  "detail": "In Looker Main menu, toggle Development mode ON (blue banner appears). Open ecommerce_lab -> Git Actions -> View branches -> New Branch -> set Create From to master (Production) and name your branch lab/{{userAlias}}.",
+                  "links": [
+                    { "label": "Open Looker IDE (ecommerce_lab)", "href": "/projects/ecommerce_lab" }
+                  ],
+                  "code": "lab/{{userAlias}}",
+                  "codeLanguage": "text"
+                },
+                {
+                  "lead": "Inspect Baseline Explore Filter Bar",
+                  "detail": "Open (1) Orders, Items and Users in Dev Mode and note the empty Filter Bar scans all historical partitions before adding conditionally_filter.",
+                  "links": [
+                    { "label": "Open Explore: Orders, Items and Users", "href": "/explore/ecommerce_lab/order_items" }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "steps",
+              "mode": "antigravity_cli",
+              "title": "Step 1.1 (Antigravity + looker-cli) — Authenticate via OAuth PKCE & Checkout Personal Branch",
+              "items": [
+                {
+                  "lead": "Install looker-cli, Antigravity (agy) & looker-skills",
+                  "detail": "Install looker-cli from GitHub Releases, Antigravity (agy), and the official looker-skills bundle so your agent follows LookML best practices automatically.",
+                  "links": [
+                    { "label": "Install Antigravity", "href": "https://antigravity.google/docs/install/", "external": true },
+                    { "label": "GitHub: looker-cli Releases", "href": "https://github.com/looker-open-source/looker-cli/releases/latest", "external": true },
+                    { "label": "GitHub: looker-skills", "href": "https://github.com/looker-open-source/looker-skills", "external": true }
+                  ],
+                  "code": "looker-cli version\nagy plugin install https://github.com/looker-open-source/looker-skills",
+                  "codeLanguage": "bash"
+                },
+                {
+                  "lead": "Authenticate via OAuth PKCE (com.looker.cli) & Checkout Branch",
+                  "detail": "Sign in interactively with OAuth PKCE (zero static API keys required), switch to dev workspace, checkout lab/{{userAlias}}, and launch agy.",
+                  "code": "looker-cli profile add my-looker --host your-instance.looker.com --port 443\nlooker-cli profile use my-looker\nlooker-cli session login --oauth\nlooker-cli session update dev\nlooker-cli project checkout ecommerce_lab lab/{{userAlias}}\nmkdir -p ~/looker-lab-workspace && cd ~/looker-lab-workspace && agy",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "kind": "callout",
+              "mode": "antigravity_cli",
+              "tone": "tip",
+              "title": "API3 Key Fallback & Explore Get LookML Tip",
+              "body": "If local port 7777 OAuth is blocked, register a personal API3 key from /account on your looker-cli profile. When inspecting your aggregate_table in Explore, clear the created_date filter to any time before clicking Get LookML and check the BigQuery dry-run cost-savings banner in SQL.",
+              "links": [
+                { "label": "Open /account (API3 Fallback)", "href": "/account" }
+              ]
+            },
+            {
+              "kind": "challenge",
+              "variant": "code",
+              "badgeLabel": "Challenge 1",
+              "title": "Define Compact Aggregate Table category_status_rollup",
+              "scenario": "Add a ~130-row Aggregate Awareness rollup inside explore: order_items (either via Explore Get LookML after setting date filter to any time, or by prompting Antigravity) covering Department, Category, Status, Count, Total Sale Price, and Total Gross Margin.",
+              "targetFile": "models/ecommerce_lab.model.lkml",
+              "targetIdentifiers": ["category_status_rollup", "orders_daily_etl"],
+              "criteria": [
+                { "tag": "Date Guardrail", "requirement": "Configure conditionally_filter on order_items.created_date (90 days) with unless: [order_items.order_id, users.id, products.department]." },
+                { "tag": "Compact Rollup", "requirement": "Materialize category_status_rollup using datagroup_trigger: orders_daily_etl on categorical dimensions [products.department, products.category, order_items.status] and measures [order_items.count, order_items.total_sale_price, order_items.total_gross_margin]." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 1: Verify Dev Branch, LookML Validator, Guardrail & Aggregate Table",
+            "hint": "Verifies personal branch, 0 LookML errors, conditionally_filter on created_date, and compiled SQL hitting category_status_rollup.",
+            "passSummary": "Checkpoint 1 passed! Personal branch, date guardrails, and compact Aggregate Awareness rollup verified.",
+            "failSummary": "Address the highlighted LookML optimization items in models/ecommerce_lab.model.lkml and re-check.",
+            "workspace": "dev",
+            "checks": [
+              {
+                "type": "dev_branch",
+                "projectId": "ecommerce_lab",
+                "disallowBranches": ["master", "main", "solution"],
+                "stopOnFail": true
+              },
+              {
+                "type": "lookml_validate",
+                "projectId": "ecommerce_lab"
+              },
+              {
+                "type": "explore_guardrails",
+                "model": "ecommerce_lab",
+                "explore": "order_items",
+                "guardrailType": "conditionally_filter",
+                "fieldContains": "created",
+                "label": "Default date filter guardrail (conditionally_filter) configured on explore: order_items"
+              },
+              {
+                "type": "sql_pattern_check",
+                "id": "aggregate_table_hit",
+                "label": "Compact Aggregate Awareness rollup (category_status_rollup) active in compiled SQL",
+                "requiresCleanValidation": true,
+                "query": {
+                  "model": "ecommerce_lab",
+                  "view": "order_items",
+                  "fields": [
+                    "products.category",
+                    "order_items.total_sale_price",
+                    "order_items.total_gross_margin",
+                    "order_items.count"
+                  ],
+                  "filters": { "products.department": "Women,Men" },
+                  "sorts": ["order_items.total_sale_price desc"],
+                  "limit": "5"
+                },
+                "fromTableRegex": "FROM\\s+[`\"]?[^`\"\\s]*category_status_rollup",
+                "mustMatch": ["(looker_scratch|category_status_rollup)"],
+                "diagnosticCommentPrefix": "-- Did not use",
+                "passDetail": "Verified! Category rollup query rewrote FROM to pre-aggregated ~130-row summary table in looker_scratch."
+              }
+            ]
+          }
+        },
+        {
+          "id": "modelers_task2",
+          "labId": "modelers",
+          "numberLabel": "Module 2",
+          "title": "Cross-View Financial Metrics, NDT Customer Cohorts & Vocabulary Synonyms",
+          "durationLabel": "15 mins",
+          "points": 35,
+          "supportsWorkflowToggle": true,
+          "objective": "Resolve The Revenue Illusion with filtered Net Revenue and Net Gross Margin, add repeat-buyer cohort metrics powered by the 11_order_facts Native Derived Table (NDT), and enrich users.traffic_source with business synonyms.",
+          "blocks": [
+            {
+              "kind": "live_widget",
+              "widgetId": "revenue_gap",
+              "audience": "developer_only"
+            },
+            {
+              "kind": "challenge",
+              "variant": "code",
+              "badgeLabel": "Challenge 2",
+              "title": "Model Net Revenue, Net Gross Margin, Repeat Order Rate & Channel Synonyms",
+              "scenario": "Add is_net_sale, net_revenue, net_gross_margin, repeat_purchase_count, repeat_order_rate, order_facts.customer_order_type, and >= 2 synonyms on users.traffic_source.",
+              "targetFile": "views/01_order_items.view.lkml, views/11_order_facts.view.lkml, views/02_users.view.lkml",
+              "targetIdentifiers": [
+                "order_items.is_net_sale",
+                "order_items.net_revenue",
+                "order_items.net_gross_margin",
+                "order_facts.customer_order_type",
+                "order_items.repeat_purchase_count",
+                "order_items.repeat_order_rate",
+                "users.traffic_source"
+              ],
+              "criteria": [
+                { "tag": "Financial Integrity", "requirement": "net_revenue and net_gross_margin exclude Cancelled and Returned items via is_net_sale = yes." },
+                { "tag": "Cohort Reconciliation", "requirement": "first_purchase_count + repeat_purchase_count equals order_count, and repeat_order_rate equals repeat / total." },
+                { "tag": "AI Vocabulary", "requirement": "Provide clear descriptions and >= 2 business synonyms on every customer-facing metric and dimension." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 2: Verify 7 Semantic Fields & Live Financial/Cohort Invariants",
+            "hint": "Inspects Dev Mode Explore metadata and runs live BigQuery algebraic invariant queries.",
+            "passSummary": "Checkpoint 2 passed! Cross-view financial and customer retention metrics verified.",
+            "failSummary": "Fix the highlighted LookML field, synonym, or filter items in Dev Mode and re-check.",
+            "workspace": "dev",
+            "checks": [
+              {
+                "type": "explore_fields",
+                "model": "ecommerce_lab",
+                "explore": "order_items",
+                "fields": [
+                  { "name": "order_items.is_net_sale", "category": "dimensions", "expectedType": "yesno", "requireDescription": true, "minSynonyms": 0 },
+                  { "name": "order_items.net_revenue", "category": "measures", "expectedType": "sum", "requireDescription": true, "minSynonyms": 2 },
+                  { "name": "order_items.net_gross_margin", "category": "measures", "expectedType": "sum", "requireDescription": true, "minSynonyms": 2 },
+                  { "name": "order_facts.customer_order_type", "category": "dimensions", "requireDescription": true, "minSynonyms": 2 },
+                  { "name": "order_items.repeat_purchase_count", "category": "measures", "requireDescription": true, "minSynonyms": 2 },
+                  { "name": "order_items.repeat_order_rate", "category": "measures", "requireDescription": true, "minSynonyms": 2 },
+                  { "name": "users.traffic_source", "category": "dimensions", "requireDescription": true, "minSynonyms": 2 }
+                ]
+              },
+              {
+                "type": "lookml_validate",
+                "projectId": "ecommerce_lab"
+              },
+              {
+                "type": "query_invariant",
+                "id": "invariant_financial_net_vs_gross",
+                "label": "Financial Invariant: Net Revenue & Net Gross Margin strictly exclude Cancelled/Returned revenue",
+                "requiresPreviousPassed": true,
+                "query": {
+                  "model": "ecommerce_lab",
+                  "view": "order_items",
+                  "fields": [
+                    "order_items.total_sale_price",
+                    "order_items.returned_total_sale_price",
+                    "order_items.net_revenue",
+                    "order_items.total_gross_margin",
+                    "order_items.net_gross_margin"
+                  ],
+                  "filters": { "order_items.order_id": "NOT NULL" },
+                  "limit": "1"
+                },
+                "assertions": [
+                  { "op": "gt", "field": "order_items.net_revenue", "value": 0 },
+                  { "op": "field_lt_diff", "field": "order_items.net_revenue", "minuendField": "order_items.total_sale_price", "subtrahendField": "order_items.returned_total_sale_price" },
+                  { "op": "gt", "field": "order_items.net_gross_margin", "value": 0 },
+                  { "op": "field_lt_field", "leftField": "order_items.net_gross_margin", "rightField": "order_items.total_gross_margin" },
+                  { "op": "field_lt_field", "leftField": "order_items.net_gross_margin", "rightField": "order_items.net_revenue" }
+                ]
+              },
+              {
+                "type": "query_invariant",
+                "id": "invariant_financial_zero_excluded",
+                "label": "Financial Invariant: Cancelled & Returned orders evaluate to $0 Net Revenue & $0 Net Margin",
+                "requiresPreviousPassed": true,
+                "query": {
+                  "model": "ecommerce_lab",
+                  "view": "order_items",
+                  "fields": [
+                    "order_items.total_sale_price",
+                    "order_items.net_revenue",
+                    "order_items.net_gross_margin"
+                  ],
+                  "filters": { "order_items.status": "Cancelled,Returned", "order_items.order_id": "NOT NULL" },
+                  "limit": "1"
+                },
+                "assertions": [
+                  { "op": "gt", "field": "order_items.total_sale_price", "value": 0 },
+                  { "op": "approx_eq", "field": "order_items.net_revenue", "value": 0, "tolerance": 0.01 },
+                  { "op": "approx_eq", "field": "order_items.net_gross_margin", "value": 0, "tolerance": 0.01 }
+                ]
+              },
+              {
+                "type": "query_invariant",
+                "id": "invariant_cohorts",
+                "label": "Cross-View Cohort Invariant: First + Repeat orders reconcile to Total Orders & Repeat Order Rate",
+                "requiresPreviousPassed": true,
+                "query": {
+                  "model": "ecommerce_lab",
+                  "view": "order_items",
+                  "fields": [
+                    "order_items.order_count",
+                    "order_items.first_purchase_count",
+                    "order_items.repeat_purchase_count",
+                    "order_items.repeat_order_rate"
+                  ],
+                  "filters": { "order_items.order_id": "NOT NULL" },
+                  "limit": "1"
+                },
+                "assertions": [
+                  { "op": "sum_equals_field", "leftFields": ["order_items.first_purchase_count", "order_items.repeat_purchase_count"], "targetField": "order_items.order_count", "tolerance": 0.001 },
+                  { "op": "ratio_equals", "numeratorField": "order_items.repeat_purchase_count", "denominatorField": "order_items.order_count", "targetField": "order_items.repeat_order_rate", "tolerance": 0.0005, "min": 0.1, "max": 0.9 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "modelers_task3",
+          "labId": "modelers",
+          "numberLabel": "Module 3",
+          "title": "Fulfillment SLA Tiers, Lead Time Metrics & Optional Local Cleanup",
+          "durationLabel": "15 mins",
+          "points": 30,
+          "supportsWorkflowToggle": true,
+          "objective": "Add delivery lead time and deterministic fulfillment speed tier dimensions, verify all 4 SLA bounds live in BigQuery, and optionally clean up local workshop files.",
+          "blocks": [
+            {
+              "kind": "challenge",
+              "variant": "code",
+              "badgeLabel": "Challenge 3",
+              "title": "Model Delivery Lead Time & 4-Bucket Fulfillment Speed Tiers",
+              "scenario": "Add delivery_lead_time_days, average_delivery_lead_time, and fulfillment_speed_tier with descriptions and >= 2 synonyms each.",
+              "targetFile": "views/01_order_items.view.lkml",
+              "targetIdentifiers": [
+                "order_items.delivery_lead_time_days",
+                "order_items.average_delivery_lead_time",
+                "order_items.fulfillment_speed_tier"
+              ],
+              "criteria": [
+                { "tag": "4 Exact SLA Tiers", "requirement": "Fast (< 3 days), Standard (3-5 days), Delayed (> 5 days), and In Progress / Unfulfilled (NULL lead time)." },
+                { "tag": "Semantic Metadata", "requirement": "Include description and >= 2 synonyms on all three fields." }
+              ]
+            },
+            {
+              "kind": "live_widget",
+              "widgetId": "cert_benchmarks",
+              "audience": "developer_only"
+            },
+            {
+              "kind": "callout",
+              "mode": "antigravity_cli",
+              "tone": "info",
+              "title": "Optional Cleanup After the Workshop",
+              "body": "When finished with the workshop, you can optionally remove the local workshop folder and my-looker CLI profile with rm -rf ~/looker-lab-workspace and looker-cli profile rm my-looker."
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 3: Verify SLA Fields & 4 Fulfillment Speed Tier Bounds",
+            "hint": "Validates SLA field metadata and executes a live BigQuery bucket-bounds invariant check across all 4 fulfillment tiers.",
+            "passSummary": "Congratulations! You have completed all 100 points of Data Modelers!",
+            "failSummary": "Fix the highlighted SLA speed tier or lead-time items in views/01_order_items.view.lkml and re-check.",
+            "workspace": "dev",
+            "checks": [
+              {
+                "type": "explore_fields",
+                "model": "ecommerce_lab",
+                "explore": "order_items",
+                "fields": [
+                  { "name": "order_items.delivery_lead_time_days", "category": "dimensions", "requireDescription": true, "minSynonyms": 2 },
+                  { "name": "order_items.average_delivery_lead_time", "category": "measures", "requireDescription": true, "minSynonyms": 2 },
+                  { "name": "order_items.fulfillment_speed_tier", "category": "dimensions", "requireDescription": true, "minSynonyms": 2 }
+                ]
+              },
+              {
+                "type": "lookml_validate",
+                "projectId": "ecommerce_lab"
+              },
+              {
+                "type": "query_invariant",
+                "id": "invariant_sla_tiers",
+                "label": "SLA Invariant: All 4 Fulfillment Speed Tiers & lead-time bounds verified",
+                "requiresPreviousPassed": true,
+                "query": {
+                  "model": "ecommerce_lab",
+                  "view": "order_items",
+                  "fields": [
+                    "order_items.fulfillment_speed_tier",
+                    "order_items.order_count",
+                    "order_items.average_delivery_lead_time"
+                  ],
+                  "filters": { "order_items.order_id": "NOT NULL" },
+                  "limit": "10"
+                },
+                "assertions": [
+                  {
+                    "op": "bucket_bounds",
+                    "labelField": "order_items.fulfillment_speed_tier",
+                    "countField": "order_items.order_count",
+                    "valueField": "order_items.average_delivery_lead_time",
+                    "buckets": [
+                      { "label": "Fast (< 3 days)", "mode": "lt", "max": 3 },
+                      { "label": "Standard (3-5 days)", "mode": "range", "min": 3, "max": 5 },
+                      { "label": "Delayed (> 5 days)", "mode": "gt", "min": 5 },
+                      { "label": "In Progress / Unfulfilled", "mode": "null" }
+                    ]
+                  }
+                ],
+                "passDetail": "Verified all 4 SLA buckets: Fast (< 3 days), Standard (3-5 days), Delayed (> 5 days), and In Progress / Unfulfilled."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bonus_data_apps",
+      "track": "developer",
+      "tier": "challenge",
+      "requiresDeveloper": false,
+      "badgeText": "Afternoon Bonus",
+      "consumerBadgeText": "Bonus Lab",
+      "shortTitle": "Bonus: Governed Data Apps",
+      "title": "Afternoon Bonus: AI-Powered Governed Data Apps & What-If Simulator",
+      "consumerTitle": "Bonus Lab: AI-Powered Governed Data Apps & What-If Simulator",
+      "subtitle": "Developer Extension · Build, Iterate Locally & Publish a Full-Bleed Looker Data App with Antigravity",
+      "consumerSubtitle": "Optional Hands-On Bonus · Build, Iterate Locally & Publish a Full-Bleed Looker Data App with Antigravity (No LookML Required)",
+      "durationLabel": "45 mins",
+      "personaLabel": "Optional Afternoon Exercise · All Attendees, Analysts & Builders",
+      "consumerPersonaLabel": "Optional Bonus · Business Analysts, Explorers & Builders",
+      "tasks": [
+        {
+          "id": "bonus_apps_1",
+          "labId": "bonus_data_apps",
+          "numberLabel": "Bonus Part 1",
+          "title": "Self-Service API3 Key, Toolkit Bootstrap & Interactive What-If App Build",
+          "durationLabel": "30 mins",
+          "points": 40,
+          "objective": "Generate your temporary personal Looker API3 key, bootstrap the Looker Data Apps Toolkit against Personal Folder #{{personalFolderId}}, and build a 2-tab Executive Command Center + Return Rate What-If Simulator.",
+          "blocks": [
+            {
+              "kind": "steps",
+              "title": "Step 1 — Generate API3 Key & Bootstrap ~/looker-data-apps",
+              "items": [
+                {
+                  "lead": "Create your temporary API3 key",
+                  "detail": "Open /account -> Authentication -> API Keys -> Manage -> Create New API Key and copy your Client ID and Client Secret.",
+                  "links": [
+                    { "label": "Open /account -> API Keys", "href": "/account" }
+                  ]
+                },
+                {
+                  "lead": "Install & bootstrap looker-data-apps",
+                  "detail": "Run the installer below targeting your Looker instance and Personal Folder #{{personalFolderId}}, then launch Antigravity (agy) on gemini-3.8-flash.",
+                  "links": [
+                    { "label": "Install Antigravity Guide", "href": "https://antigravity.google/docs/install/", "external": true }
+                  ],
+                  "code": "mkdir -p ~/looker-data-apps && cd ~/looker-data-apps\nbash <(curl -fsSL https://dl.google.com/looker-data-apps/install.sh)",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "kind": "challenge",
+              "variant": "code",
+              "badgeLabel": "App Challenge",
+              "title": "Build a 2-Tab Command Center & Return Rate What-If Simulator",
+              "scenario": "Prompt Antigravity to introspect ecommerce_lab::order_items and generate apps/thelook-command-center/app.js with an Executive Overview tab and an interactive Return Rate What-If Simulator tab.",
+              "targetFile": "apps/thelook-command-center/app.js",
+              "targetIdentifiers": ["ecommerce_lab", "order_items"],
+              "criteria": [
+                { "tag": "Tab 1: Overview", "requirement": "Department filter, Light/Dark toggle, 4 KPI cards, Monthly Trend, cross-filtering Top Categories bar chart, and Top 15 Brands grid." },
+                { "tag": "Tab 2: What-If", "requirement": "Interactive sliders for Return Rate Reduction and Margin Recovery Efficiency binding .data only on simulated widgets without filtering out Returned rows." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Bonus Checkpoint 1: Verify Personal API3 Key Active",
+            "hint": "Confirms your temporary personal Looker API3 credential is active on your profile.",
+            "passSummary": "Self-service API3 credentials verified! Inspect your local preview, iterate once, and publish in Part 2.",
+            "failSummary": "Generate your personal API3 key at /account -> Authentication -> API Keys -> Manage, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              { "type": "api3_creds", "minActiveKeys": 1 }
+            ]
+          }
+        },
+        {
+          "id": "bonus_apps_2",
+          "labId": "bonus_data_apps",
+          "numberLabel": "Bonus Part 2",
+          "title": "Inspect Local Preview, Iterate With a Second Prompt & Publish to Looker",
+          "durationLabel": "15 mins",
+          "points": 60,
+          "objective": "Review your live local preview like a business stakeholder, send Prompt 2 to refine the app (Country filter, High Return Risk badges, Reset & CSV Export), and send Prompt 3 to publish directly into Personal Folder #{{personalFolderId}}.",
+          "blocks": [
+            {
+              "kind": "steps",
+              "title": "Iterate Based on Local Preview Review & Publish",
+              "items": [
+                {
+                  "lead": "Send Prompt 2 to Refine Your App in a Single Iteration",
+                  "detail": "After inspecting the local preview server, ask Antigravity to add a Country filter dropdown, flag brands with return_rate above 11% as High Risk, and add Reset Sliders + Download Scenario CSV controls."
+                },
+                {
+                  "lead": "Send Prompt 3 to Publish Into Personal Folder #{{personalFolderId}}",
+                  "detail": "Publish apps/thelook-command-center/app.js to Looker as [{{userName}}] TheLook Executive Command Center and open it from your Personal Folder.",
+                  "links": [
+                    { "label": "Open Personal Folder (#{{personalFolderId}})", "href": "/folders/{{personalFolderId}}" }
+                  ]
+                }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Bonus Checkpoint 2: Verify Published Data App in Personal Folder",
+            "hint": "Checks Personal Folder #{{personalFolderId}} for a live full-bleed dashboard mounting your published Data App inline extension.",
+            "passSummary": "Congratulations! Your governed Looker Data App & What-If Simulator is live inside Looker!",
+            "failSummary": "Publish apps/thelook-command-center/app.js to Personal Folder #{{personalFolderId}}, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              { "type": "published_data_app", "extensionPrefix": "db::" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

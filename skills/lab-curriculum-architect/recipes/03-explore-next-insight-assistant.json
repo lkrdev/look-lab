@@ -1,0 +1,50 @@
+{
+  "id": "consumers_2",
+  "numberLabel": "Part 2",
+  "title": "Explore Next, Insight Assistant, Pivots, Calculations & Visualization Polish",
+  "durationLabel": "15 mins",
+  "points": 20,
+  "objective": "Jump-start an Explore query with Insight Assistant, add an analytical Pivot and Table Calculation, refine visuals with Style and Visualization Assistant, inspect compiled SQL, and save as a Look.",
+  "blocks": [
+    {
+      "kind": "diagram",
+      "diagramId": "explore_anatomy",
+      "title": "Anatomy of Looker Explore Next & Insight Assistant",
+      "caption": "Predefined join patterns dynamically include only the tables required by your selected fields."
+    },
+    {
+      "kind": "challenge",
+      "variant": "hands_on",
+      "badgeLabel": "Hands-On 2",
+      "title": "Start With Insight Assistant, Add a Pivot + Calculation & Save a Look",
+      "scenario": "Ask Insight Assistant for a monthly sales trend, click Insert, add a Pivot dimension not in the original question, add a Table Calculation or Custom Measure, optionally hide noisy columns and polish with Style or Visualization Assistant, and save to your Personal Folder.",
+      "targetFile": "Explore (<MODEL>/<EXPLORE>) -> Personal Folder (#{{personalFolderId}})",
+      "targetIdentifiers": ["Ask Insight Assistant", "Pivot data", "+ Add -> Table Calculation", "Save or share -> Save as a Look"],
+      "links": [
+        { "label": "Open Explore", "href": "/explore/<MODEL>/<EXPLORE>" },
+        { "label": "Open Personal Folder (#{{personalFolderId}})", "href": "/folders/{{personalFolderId}}" }
+      ],
+      "criteria": [
+        { "tag": "Pivot Dimension", "requirement": "Keep at least one pivoted dimension active in your Explore query." },
+        { "tag": "Calculation", "requirement": "Add a Table Calculation or Custom Measure via Configure -> Custom Fields -> + Add." },
+        { "tag": "Saved Look", "requirement": "Save the query to Personal Folder #{{personalFolderId}} via Save or share -> Save as a Look." }
+      ]
+    }
+  ],
+  "checkpoint": {
+    "title": "Checkpoint 2: Verify Pivoted Explore Look With Calculation",
+    "hint": "Inspects Personal Folder #{{personalFolderId}} for a saved Look on <MODEL>/<EXPLORE> with >= 1 pivot and a custom calculation.",
+    "passSummary": "Checkpoint 2 passed! Pivoted Explore query and custom calculation verified.",
+    "failSummary": "Save your pivoted Explore query with at least one Custom Field or Table Calculation to your Personal Folder, then re-check.",
+    "workspace": "preserve",
+    "checks": [
+      {
+        "type": "personal_look",
+        "model": "<MODEL>",
+        "explore": "<EXPLORE>",
+        "minPivots": 1,
+        "requireDynamicFields": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "modelers_task2",
+  "numberLabel": "Module 2",
+  "title": "Cross-View Semantic Metrics, Native Derived Tables & Vocabulary Synonyms",
+  "durationLabel": "20 mins",
+  "points": 35,
+  "supportsWorkflowToggle": true,
+  "objective": "Encode proprietary financial metrics, cross-view cohort measures backed by a Native Derived Table (NDT), and business synonyms centrally in LookML, then verify algebraic invariants against live data.",
+  "blocks": [
+    {
+      "kind": "challenge",
+      "variant": "code",
+      "badgeLabel": "Challenge 2",
+      "title": "Author Governed Net Metrics, Cohort Rates & Synonyms",
+      "scenario": "Add filtered net metrics and repeat cohort measures with meaningful business descriptions and >= 2 synonyms so dashboards and Conversational Analytics share one exact source of truth.",
+      "targetFile": "views/<PRIMARY_VIEW>.view.lkml",
+      "targetIdentifiers": ["<PRIMARY_VIEW>.net_revenue", "<PRIMARY_VIEW>.repeat_order_rate"],
+      "criteria": [
+        { "tag": "Exclusion Invariant", "requirement": "Filtered net revenue evaluates to 0 when status is Cancelled or Returned." },
+        { "tag": "Semantic Metadata", "requirement": "Include a clear description and at least 2 business synonyms on each metric." }
+      ]
+    }
+  ],
+  "checkpoint": {
+    "title": "Checkpoint 2: Verify Semantic Fields, Synonyms & Live Invariants",
+    "hint": "Inspects your Dev Explore metadata and runs live algebraic invariant queries without hardcoding point-in-time dollar totals.",
+    "passSummary": "Checkpoint 2 passed! Cross-view financial and retention metrics verified.",
+    "failSummary": "Fix the highlighted LookML field, synonym, or filter items in Dev Mode and re-check.",
+    "workspace": "dev",
+    "checks": [
+      {
+        "type": "explore_fields",
+        "model": "<MODEL>",
+        "explore": "<EXPLORE>",
+        "fields": [
+          { "name": "<PRIMARY_VIEW>.net_revenue", "category": "measures", "expectedType": "sum", "requireDescription": true, "minSynonyms": 2 }
+        ]
+      },
+      { "type": "lookml_validate", "projectId": "<PROJECT_ID>" },
+      {
+        "type": "query_invariant",
+        "id": "invariant_zero_excluded",
+        "label": "Excluded statuses evaluate to 0 Net Revenue",
+        "query": {
+          "model": "<MODEL>",
+          "view": "<EXPLORE>",
+          "fields": ["<PRIMARY_VIEW>.gross_sales", "<PRIMARY_VIEW>.net_revenue"],
+          "filters": { "<PRIMARY_VIEW>.status": "Cancelled,Returned", "<UNLESS_FIELD>": "NOT NULL" },
+          "limit": "1"
+        },
+        "assertions": [
+          { "op": "gt", "field": "<PRIMARY_VIEW>.gross_sales", "value": 0 },
+          { "op": "approx_eq", "field": "<PRIMARY_VIEW>.net_revenue", "value": 0, "tolerance": 0.01 }
+        ]
+      }
+    ]
+  }
+}

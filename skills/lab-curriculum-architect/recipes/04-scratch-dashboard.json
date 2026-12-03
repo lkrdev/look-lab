@@ -1,0 +1,42 @@
+{
+  "id": "consumers_3",
+  "numberLabel": "Part 3",
+  "title": "Building a Purpose-Built Dashboard From Scratch",
+  "durationLabel": "11 mins",
+  "points": 20,
+  "objective": "Assemble a brand-new multi-tile dashboard in your Personal Folder with at least two visualization tiles plus an interactive Dashboard Filter or Markdown Text context tile.",
+  "blocks": [
+    {
+      "kind": "challenge",
+      "variant": "hands_on",
+      "badgeLabel": "Hands-On 3",
+      "title": "Create a Multi-Tile Dashboard in Your Personal Folder",
+      "scenario": "Rather than cloning an existing dashboard, build a focused dashboard from scratch in Personal Folder #{{personalFolderId}} combining at least two visualizations with a Filter or Markdown context tile.",
+      "targetFile": "Personal Folder (#{{personalFolderId}}) -> + Create -> Dashboard",
+      "targetIdentifiers": ["+ Create -> Dashboard", "Add -> Visualization", "Add -> Text", "Filters -> Add Filter"],
+      "links": [
+        { "label": "Open Personal Folder (#{{personalFolderId}})", "href": "/folders/{{personalFolderId}}" }
+      ],
+      "criteria": [
+        { "tag": "2+ Visual Tiles", "requirement": "Add at least 2 distinct visualization tiles (built directly or added from your Saved Look)." },
+        { "tag": "Filter or Context", "requirement": "Wire an interactive Dashboard Filter (Tiles to Update) or add a Markdown Text header / tile Note, then click Save." }
+      ]
+    }
+  ],
+  "checkpoint": {
+    "title": "Checkpoint 3: Verify Purpose-Built Dashboard in Personal Folder",
+    "hint": "Verifies Personal Folder #{{personalFolderId}} contains a new user-built dashboard with >= 2 visualization tiles and a Filter or Text/Note context.",
+    "passSummary": "Checkpoint 3 passed! Your purpose-built dashboard in Personal Folder is live.",
+    "failSummary": "Build a dashboard from scratch in your Personal Folder with >= 2 visualizations and a Filter or Text tile, then click Save.",
+    "workspace": "preserve",
+    "checks": [
+      {
+        "type": "scratch_dashboard",
+        "excludeLookmlLinkIds": ["<STARTER_LOOKML_DASHBOARD_ID>"],
+        "excludeInlineExtensions": true,
+        "minVisTiles": 2,
+        "requireFilterOrTextOrNote": true
+      }
+    ]
+  }
+}

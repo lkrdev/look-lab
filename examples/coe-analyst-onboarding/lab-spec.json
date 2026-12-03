@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "1.0",
+  "toolkitVersion": "1.0.0",
+  "branding": {
+    "portalTitle": "Acme Finance Looker Onboarding",
+    "portalSubtitle": "Self-Service BI CoE Enablement",
+    "orgName": "Acme Corp BI Center of Excellence",
+    "consumerHeroEyebrow": "Acme Finance Enablement · Self-Service Looker Onboarding",
+    "developerHeroEyebrow": "Acme Finance Enablement · Self-Service Looker Onboarding",
+    "consumerHeroIntro": "Learn how Acme Finance uses certified Looker dashboards, Boards, Explores, and Conversational Analytics on live General Ledger data.",
+    "developerHeroIntro": "Learn how Acme Finance uses certified Looker dashboards, Boards, Explores, and Conversational Analytics on live General Ledger data.",
+    "accentColor": "#0f766e",
+    "branchPrefix": "acme-lab/",
+    "artifactNamespace": "acme_finance_onboarding_progress",
+    "authoringTracks": {
+      "enabled": false,
+      "primaryLabel": "Looker Web IDE",
+      "secondaryLabel": "CLI"
+    }
+  },
+  "looker": {
+    "projectId": "acme_finance_analytics",
+    "modelName": "finance_core",
+    "exploreName": "gl_transactions",
+    "applicationName": "finance_onboarding_lab",
+    "applicationLabel": "Acme Finance Looker Onboarding",
+    "sharedDashboardId": "410",
+    "sharedBoardId": "12"
+  },
+  "orientation": {
+    "includeDeveloperModeGuide": false,
+    "consumerSummaryRows": [
+      {
+        "area": "Finance Analyst Onboarding",
+        "checksSummary": "Confirms your personal variance Alert/Schedule, custom-filtered Cost Center Board pin, and saved pivoted Explore Look in your Personal Folder."
+      }
+    ],
+    "developerSummaryRows": []
+  },
+  "diagrams": {
+    "acme_finance_flow": {
+      "nodes": [
+        {
+          "stepBadge": "1. ERP & Warehouse",
+          "title": "BigQuery GL Ledger",
+          "description": "Nightly reconciled journal entries stay governed in BigQuery.",
+          "tone": "slate"
+        },
+        {
+          "stepBadge": "2. Finance Explore",
+          "title": "finance_core::gl_transactions",
+          "description": "Predefined join patterns dynamically join Cost Centers and Accounts as needed.",
+          "tone": "blue"
+        },
+        {
+          "stepBadge": "3. Self-Service Output",
+          "title": "Boards, Looks & Alerts",
+          "description": "Filtered Board bookmarks, ad-hoc variance Looks, and private threshold Alerts.",
+          "tone": "green"
+        }
+      ]
+    }
+  },
+  "labs": [
+    {
+      "id": "finance_analyst_101",
+      "track": "consumer",
+      "tier": "core",
+      "requiresDeveloper": false,
+      "badgeText": "Finance Onboarding",
+      "shortTitle": "Finance Analyst 101",
+      "title": "Acme Finance: Certified P&L Dashboards, Cost Center Boards & Variance Explores",
+      "subtitle": "Mode A Live-Model Onboarding · 45-Minute Self-Paced Business Analyst Track",
+      "durationLabel": "45 mins",
+      "personaLabel": "Finance Analysts & FP&A Business Partners",
+      "tasks": [
+        {
+          "id": "fin_1a",
+          "labId": "finance_analyst_101",
+          "numberLabel": "Module 1",
+          "title": "Navigate Certified P&L Dashboard & Set a Private Variance Alert",
+          "durationLabel": "15 mins",
+          "points": 30,
+          "objective": "Understand Acme Finance's live Looker architecture, filter the certified P&L dashboard by Fiscal Quarter and Cost Center, and create a private threshold Alert.",
+          "blocks": [
+            {
+              "kind": "diagram",
+              "diagramId": "acme_finance_flow",
+              "title": "How Acme Finance Reporting Flows From BigQuery to Boards"
+            },
+            {
+              "kind": "steps",
+              "title": "Explore P&L Controls & Configure a Private Alert",
+              "items": [
+                {
+                  "lead": "Open the Certified P&L Overview Dashboard",
+                  "detail": "Launch Dashboard #410, filter to your Cost Center, and review YoY Variance and Operating Expense tiles.",
+                  "links": [
+                    { "label": "Open Certified P&L Dashboard (#410)", "href": "/dashboards/410" }
+                  ]
+                },
+                {
+                  "lead": "Create a Private Threshold Alert",
+                  "detail": "Hover over the Operating Expense Variance KPI card, click the Bell icon, set Permissions to Private: Only you, and click Save Alert."
+                }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 1: Verify Personal Variance Alert or Schedule",
+            "hint": "Confirms your account owns an active private Alert or Scheduled Delivery.",
+            "passSummary": "Module 1 complete! Your personal Alert or Schedule is verified.",
+            "failSummary": "Create a private Tile Alert or Scheduled Delivery on Dashboard #410, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "dashboard_activity",
+                "sources": ["alerts", "schedules"],
+                "enforceOwnerMatch": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "fin_1b",
+          "labId": "finance_analyst_101",
+          "numberLabel": "Module 2",
+          "title": "Pin Your Filtered Cost Center View to a Personal Board",
+          "durationLabel": "15 mins",
+          "points": 30,
+          "objective": "Create a personal FP&A Board and pin your Cost Center filter slice without duplicating the certified P&L dashboard.",
+          "blocks": [
+            {
+              "kind": "challenge",
+              "variant": "hands_on",
+              "badgeLabel": "Hands-On 2",
+              "title": "Pin a Cost-Center Filtered Dashboard Slice to Your Board",
+              "scenario": "Filter Dashboard #410 to your Cost Center, click Update, and pin it to a new personal Board with Include custom filter values enabled.",
+              "targetFile": "Dashboard #410 -> Personal Board",
+              "targetIdentifiers": ["+ Create -> Board", "Include custom filter values"],
+              "links": [
+                { "label": "Open Certified P&L Dashboard (#410)", "href": "/dashboards/410" }
+              ],
+              "criteria": [
+                { "tag": "Personal Board", "requirement": "Create a personal Board with a named first section." },
+                { "tag": "Filtered Pin", "requirement": "Pin Dashboard #410 with Include custom filter values enabled." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 2: Verify Filtered Board Pin",
+            "hint": "Confirms you created a personal Board pinning Dashboard #410 with custom filter values.",
+            "passSummary": "Module 2 complete! Your filtered Cost Center Board bookmark is live.",
+            "failSummary": "Pin Dashboard #410 to your personal Board with Include custom filter values enabled, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "personal_board_pin",
+                "excludeBoardIds": ["12"],
+                "targetDashboardIds": ["410"],
+                "requireCustomFilterUrl": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "fin_1c",
+          "labId": "finance_analyst_101",
+          "numberLabel": "Module 3",
+          "title": "Build a Pivoted Variance Explore & Save as a Look",
+          "durationLabel": "15 mins",
+          "points": 40,
+          "objective": "Use the GL Transactions Explore to pivot Actual vs. Budget by Department, add a Table Calculation for Variance %, and save to Personal Folder #{{personalFolderId}}.",
+          "blocks": [
+            {
+              "kind": "challenge",
+              "variant": "hands_on",
+              "badgeLabel": "Hands-On 3",
+              "title": "Create & Save a Pivoted Variance Look",
+              "scenario": "Open finance_core/gl_transactions, pivot by Fiscal Quarter or Department, add a Table Calculation for Variance %, and save the Look to Personal Folder #{{personalFolderId}}.",
+              "targetFile": "Explore finance_core/gl_transactions -> Personal Folder #{{personalFolderId}}",
+              "targetIdentifiers": ["Pivot data", "+ Add -> Table Calculation", "Save as a Look"],
+              "links": [
+                { "label": "Open GL Transactions Explore", "href": "/explore/finance_core/gl_transactions" },
+                { "label": "Open Personal Folder (#{{personalFolderId}})", "href": "/folders/{{personalFolderId}}" }
+              ],
+              "criteria": [
+                { "tag": "Pivot", "requirement": "Include at least one pivoted dimension." },
+                { "tag": "Variance Calc", "requirement": "Add a Table Calculation or Custom Field and save as a Look in Personal Folder #{{personalFolderId}}." }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Checkpoint 3: Verify Pivoted Variance Look",
+            "hint": "Confirms Personal Folder #{{personalFolderId}} holds a pivoted Look with a custom calculation on finance_core/gl_transactions.",
+            "passSummary": "Congratulations! You completed Acme Finance Looker Onboarding!",
+            "failSummary": "Save a pivoted GL Transactions Look with a Table Calculation to Personal Folder #{{personalFolderId}}, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "personal_look",
+                "model": "finance_core",
+                "explore": "gl_transactions",
+                "minPivots": 1,
+                "requireDynamicFields": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

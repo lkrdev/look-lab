@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { parseLookerCliConfig, validateApiPath } from '../lib/looker-client.mjs';
+import { buildAuthorizeUrl, createPkcePair, normalizeHttpsBaseUrl } from '../lib/oauth-pkce.mjs';
+import { generateAdminRunbook, validateProvisionManifest } from '../provision-looker.mjs';
+import { collectExternalOrigins, deriveCoreApiMethods, renderManifestLkml } from '../sync-manifest.mjs';
+import { validateSpecStatic } from '../verify-lab.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '../..');
+
+test('parseLookerCliConfig parses default profile and profiles without external deps', () => {
+  const sample = `
+default: my-looker
+profiles:
+  my-looker:
+    host: demo.looker.example.com
+    port: 443
+    access_token: tok123
+    refresh_token: ref456
+    expiration: 2026-12-31T00:00:00Z
+`;
+  const parsed = parseLookerCliConfig(sample);
+  assert.equal(parsed.defaultProfile, 'my-looker');
+  assert.equal(parsed.profiles['my-looker'].host, 'demo.looker.example.com');
+  assert.equal(parsed.profiles['my-looker'].access_token, 'tok123');
+});
+
+test('validateApiPath rejects traversal, protocol smuggling, and non-leading-slash paths', () => {
+  assert.equal(
+    validateApiPath('/lookml_models/ecommerce_lab/explores/order_items'),
+    '/lookml_models/ecommerce_lab/explores/order_items'
+  );
+  assert.throws(() => validateApiPath('../etc/passwd'));
+  assert.throws(() => validateApiPath('/projects/../users'));
+  assert.throws(() => validateApiPath('https://evil.example/users'));
+  assert.throws(() => validateApiPath('//evil.example/users'));
+});
+
+test('PKCE helpers enforce HTTPS and generate S256 authorize URL', () => {
+  assert.equal(normalizeHttpsBaseUrl('demo.looker.example.com'), 'https://demo.looker.example.com');
+  assert.throws(() => normalizeHttpsBaseUrl('http://insecure.example.com'));
+  const pair = createPkcePair();
+  assert.ok(pair.verifier.length >= 43);
+  assert.ok(pair.challenge.length >= 40);
+  const url = buildAuthorizeUrl({
+    baseUrl: 'https://demo.looker.example.com',
+    clientId: 'looklab-custom',
+    redirectUri: 'http://127.0.0.1:8780/callback',
+    challenge: pair.challenge,
+    state: pair.state,
+  });
+  assert.match(url, /^https:\/\/demo\.looker\.example\.com\/auth\?/);
+  assert.match(url, /code_challenge_method=S256/);
+  assert.match(url, /scope=cors_api/);
+});
+
+test('sync-manifest derives least-privilege entitlements for Consumer-only vs Full eCommerce Workshop specs', () => {
+  const coeSpec = JSON.parse(fs.readFileSync(path.resolve(repoRoot, 'examples/coe-analyst-onboarding/lab-spec.json'), 'utf8'));
+  const coeMethods = deriveCoreApiMethods(coeSpec);
+  assert.ok(coeMethods.includes('search_boards'));
+  assert.ok(coeMethods.includes('search_alerts'));
+  assert.ok(!coeMethods.includes('validate_project'));
+  assert.ok(!coeMethods.includes('git_branch'));
+  assert.ok(!coeMethods.includes('update_session'));
+  assert.ok(!coeMethods.includes('user_credentials_api3'));
+
+  const ecomSpec = JSON.parse(fs.readFileSync(path.resolve(repoRoot, 'examples/ecommerce-workshop/lab-spec.json'), 'utf8'));
+  const ecomMethods = deriveCoreApiMethods(ecomSpec);
+  const ecomOrigins = collectExternalOrigins(ecomSpec);
+  assert.ok(ecomMethods.includes('validate_project'));
+  assert.ok(ecomMethods.includes('search_boards'));
+  assert.ok(ecomMethods.includes('user_credentials_api3'));
+  assert.ok(ecomOrigins.includes('https://github.com'));
+  assert.ok(ecomOrigins.includes('https://antigravity.google'));
+
+  const lkml = renderManifestLkml(ecomSpec);
+  assert.match(lkml, /project_name: "ecommerce_lab"/);
+  assert.match(lkml, /"https:\/\/github\.com"/);
+});
+
+test('validateSpecStatic passes both example specs and blocks pedagogy/security violations', () => {
+  for (const rel of ['examples/ecommerce-workshop/lab-spec.json', 'examples/coe-analyst-onboarding/lab-spec.json']) {
+    const spec = JSON.parse(fs.readFileSync(path.resolve(repoRoot, rel), 'utf8'));
+    const res = validateSpecStatic(spec);
+    assert.deepEqual(res.errors, [], `Expected 0 errors in ${rel}: ${res.errors.join('; ')}`);
+  }
+
+  const badSpec = JSON.parse(fs.readFileSync(path.resolve(repoRoot, 'examples/coe-analyst-onboarding/lab-spec.json'), 'utf8'));
+  badSpec.labs[0].tasks[0].blocks.push({
+    kind: 'links',
+    items: [{ label: 'Broken', href: '/boards' }],
+  });
+  const badRes = validateSpecStatic(badSpec);
+  assert.ok(badRes.errors.some((e) => e.includes('broken Looker route')));
+});
+
+test('provision-looker rejects admin_agents/deploy and generates clean two-cohort runbook', () => {
+  const badManifest = {
+    projectId: 'p',
+    modelName: 'm',
+    modelSetName: 'ms',
+    cohorts: [{ name: 'Bad', track: 'developer', permissions: ['develop', 'admin_agents', 'deploy'] }],
+  };
+  const errs = validateProvisionManifest(badManifest);
+  assert.equal(errs.length, 2);
+
+  const ecomManifest = JSON.parse(
+    fs.readFileSync(path.resolve(repoRoot, 'examples/ecommerce-workshop/provision-manifest.json'), 'utf8')
+  );
+  assert.deepEqual(validateProvisionManifest(ecomManifest), []);
+  const runbook = generateAdminRunbook(ecomManifest);
+  assert.match(runbook, /LookLab Workshop Consumers/);
+  assert.match(runbook, /LookLab Workshop Developers/);
+  assert.match(runbook, /Do \*\*NOT\*\* grant `admin_agents`/);
+  assert.match(runbook, /\/extensions\/ecommerce_lab::lab_companion/);
+});

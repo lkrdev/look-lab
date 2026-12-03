@@ -1,0 +1,49 @@
+{
+  "id": "consumers_1b",
+  "numberLabel": "Part 1B",
+  "title": "Saving Filtered Dashboard Views to Your Own Board",
+  "durationLabel": "10 mins",
+  "points": 20,
+  "objective": "Avoid dashboard duplication by creating a personal Board and pinning a pre-filtered slice of the certified dashboard with Include custom filter values enabled.",
+  "blocks": [
+    {
+      "kind": "prose",
+      "title": "Why Pin Filtered Views Instead of Copying Dashboards?",
+      "paragraphs": [
+        "Copying a certified dashboard for every regional or department filter creates maintenance sprawl. Boards let teams keep one single certified dashboard while bookmarking custom-filtered views cleanly."
+      ]
+    },
+    {
+      "kind": "challenge",
+      "variant": "hands_on",
+      "badgeLabel": "Hands-On 1B",
+      "title": "Create a Personal Board & Pin a Custom-Filtered Dashboard Slice",
+      "scenario": "Create your own personal Board with a named first section, apply a meaningful filter on the certified dashboard, click Update, and pin the filtered view to your Board.",
+      "targetFile": "Looker Left Nav (+ Create -> Board) & Certified Dashboard",
+      "targetIdentifiers": ["+ Create -> Board", "Include custom filter values"],
+      "links": [
+        { "label": "Open Certified Dashboard", "href": "/dashboards/<DASHBOARD_ID>" }
+      ],
+      "criteria": [
+        { "tag": "Personal Board", "requirement": "Create a new personal Board via + Create -> Board and give the first section a clear name." },
+        { "tag": "Custom Filter Pin", "requirement": "Apply a filter on the dashboard, click Update, click Add to boards, and toggle Include custom filter values ON." }
+      ]
+    }
+  ],
+  "checkpoint": {
+    "title": "Checkpoint 1B: Verify Personal Board With Filtered Bookmark",
+    "hint": "Checks your Looker Boards via /boards/search for a personal Board pinning the dashboard with custom filter values.",
+    "passSummary": "Checkpoint 1B passed! Your Personal Board with custom-filtered dashboard bookmark is live.",
+    "failSummary": "Pin the dashboard to your Personal Board with Include custom filter values enabled, then re-check.",
+    "workspace": "preserve",
+    "checks": [
+      {
+        "type": "personal_board_pin",
+        "excludeBoardIds": ["<BOARD_ID>"],
+        "targetDashboardIds": ["<DASHBOARD_ID>"],
+        "targetLookmlDashboardIds": ["<STARTER_LOOKML_DASHBOARD_ID>"],
+        "requireCustomFilterUrl": true
+      }
+    ]
+  }
+}

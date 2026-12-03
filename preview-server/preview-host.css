@@ -1,0 +1,225 @@
+body {
+  margin: 0;
+  padding: 0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: 'Google Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#preview-stage {
+  min-height: 100vh;
+  margin: 0 auto;
+  transition: max-width 0.2s ease;
+}
+
+#preview-stage.vp-constrained {
+  box-shadow: 0 0 32px rgba(15, 23, 42, 0.14);
+  border-left: 1px solid #cbd5e1;
+  border-right: 1px solid #cbd5e1;
+}
+
+.ll-gallery {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+
+.ll-gallery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.ll-gallery-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.ll-gallery-sub {
+  margin: 6px 0 0;
+  color: #475569;
+  font-size: 14px;
+}
+
+.ll-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e6f4ea;
+  color: #137333;
+  border: 1px solid #a8dab5;
+}
+
+.ll-status-pill.offline {
+  background: #fef7e0;
+  color: #b06000;
+  border-color: #fdd663;
+}
+
+.ll-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.ll-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.ll-card-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ll-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f0fe;
+  color: #1a73e8;
+}
+
+.ll-chip.neutral {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.ll-card-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.ll-card-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.ll-card-btn {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: #1a73e8;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ll-card-btn:hover {
+  background: #1557b0;
+}
+
+/* Floating Preview Dock */
+.ll-dock {
+  position: fixed;
+  bottom: 14px;
+  right: 16px;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 32px);
+}
+
+.ll-dock-group {
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  padding: 4px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.ll-dock-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  padding: 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ll-dock-btn {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
+}
+
+.ll-dock-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ll-dock-btn.active {
+  background: #1a73e8;
+  color: #ffffff;
+}
+
+.ll-inspector {
+  position: fixed;
+  bottom: 62px;
+  right: 16px;
+  width: min(560px, calc(100vw - 32px));
+  max-height: 320px;
+  overflow-y: auto;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 12px 14px;
+  z-index: 99998;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 11.5px;
+}
+
+.ll-inspector-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.ll-inspector-ok {
+  color: #4ade80;
+}
+
+.ll-inspector-err {
+  color: #f87171;
+}

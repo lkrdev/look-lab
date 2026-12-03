@@ -1,0 +1,59 @@
+{
+  "id": "consumers_1a",
+  "numberLabel": "Part 1A",
+  "title": "Goals, Looker Content Types & Interactive Dashboards",
+  "durationLabel": "12 mins",
+  "points": 20,
+  "objective": "Understand Looker content types, practice cascading Linked Filters, Interactive Parameters, Dashboard Agents (Chat with this dashboard), Downloads, and create a Private Alert or Scheduled Delivery.",
+  "blocks": [
+    {
+      "kind": "diagram",
+      "diagramId": "content_ecosystem",
+      "title": "Looker Content Hierarchy: From Live Data to Dashboards, Boards & AI",
+      "caption": "Folders control View/Edit permissions; Boards curate mixed content across Folders without duplicating dashboards."
+    },
+    {
+      "kind": "steps",
+      "title": "Hands-On Walkthrough — Curated Boards, Linked Filters, Dashboard Agents & Alerts",
+      "items": [
+        {
+          "lead": "Tour the Curated Team Board",
+          "detail": "Open the curated team Board to see how Dashboards, Looks, Explores, and Data Agents live together in one hub, then open the certified dashboard.",
+          "links": [
+            { "label": "Open Curated Board", "href": "/boards/<BOARD_ID>" },
+            { "label": "Open Certified Dashboard", "href": "/dashboards/<DASHBOARD_ID>" }
+          ]
+        },
+        {
+          "lead": "Test Cascading Linked Filters & Cross-Filtering",
+          "detail": "Select a high-contrast parent filter value (e.g., Country = Australia), click Update, and verify the child filter narrows cleanly. Click a chart bar to cross-filter every tile."
+        },
+        {
+          "lead": "Ask Beyond the Dashboard With the Dashboard Agent",
+          "detail": "Click the Gemini sparkle icon (Chat with this dashboard) in the top-right toolbar and ask a question referencing a dimension not shown on the visible tiles, then inspect Show thinking."
+        },
+        {
+          "lead": "Create a Private Alert or Scheduled Delivery",
+          "detail": "Hover over a KPI tile, click the Bell icon (Alerts), switch Permissions to Private: Only you, and click Save Alert—or use the dashboard three-dot menu to create a Scheduled Delivery."
+        }
+      ]
+    }
+  ],
+  "checkpoint": {
+    "title": "Checkpoint 1A: Verify Your Personal Alert or Scheduled Delivery",
+    "hint": "Confirms your Looker user account owns at least one active Tile Alert (recommended: Private) or Scheduled Delivery.",
+    "passSummary": "Checkpoint 1A passed! Your personal Dashboard Alert or Scheduled Delivery is verified.",
+    "failSummary": "Create your own active Tile Alert (Permissions: Private: Only you) or Scheduled Delivery, then re-check.",
+    "workspace": "preserve",
+    "checks": [
+      {
+        "type": "dashboard_activity",
+        "id": "dashboard_alert_or_schedule",
+        "label": "Personal Tile Alert or Scheduled Delivery created by your account",
+        "requireMode": "any",
+        "sources": ["alerts", "schedules"],
+        "enforceOwnerMatch": true
+      }
+    ]
+  }
+}

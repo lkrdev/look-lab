@@ -1,0 +1,29 @@
+# Secrets & local workspace config (never commit)
+lab-studio-config.json
+.lab-studio-auth.json
+looker.ini
+.env
+.env.*
+*.pem
+*.key
+
+# Customer-local lab workspaces (keep public template repo clean)
+labs/*
+!labs/.gitkeep
+
+# Runtime & preview daemon state
+.preview-pid
+.preview-port
+.preview-server.log
+.update-check.json
+.update.lock
+preview-server/looklab-preview-runtime.bundle.js
+
+# Build & test artifacts
+node_modules/
+dist/
+backups/
+coverage/
+*.bundle.js
+*.log
+.DS_Store

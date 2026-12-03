@@ -1,0 +1,1966 @@
+:root {
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-light: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --brand-blue: #1a73e8;
+  --brand-blue-hover: #1557b0;
+  --brand-blue-bg: #e8f0fe;
+  --green-ink: #137333;
+  --green-bg: #e6f4ea;
+  --green-border: #a8dab5;
+  --amber-ink: #b06000;
+  --amber-bg: #fef7e0;
+  --amber-border: #fdd663;
+  --red-ink: #c5221f;
+  --red-bg: #fce8e6;
+  --red-border: #f6aea9;
+  --code-bg: #0f172a;
+  --code-ink: #f8fafc;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: 'Google Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ql-shell {
+  display: grid;
+  grid-template-columns: clamp(296px, 20vw, 356px) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+@media (max-width: 960px) {
+  .ql-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Sidebar */
+.ql-sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-light);
+  padding: 20px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .ql-sidebar {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-light);
+  }
+}
+
+.ql-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.ql-brand-row:hover .ql-brand-title {
+  color: var(--brand-blue);
+}
+
+.ql-brand-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--brand-blue);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ql-brand-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+  transition: color 0.14s ease;
+}
+
+.ql-brand-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.ql-score-card {
+  background: linear-gradient(135deg, #f8fbff 0%, #eef4ff 100%);
+  border: 1px solid #d2e3fc;
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ql-score-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.ql-score-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--brand-blue);
+}
+
+.ql-score-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.ql-score-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.ql-env-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.ql-env-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ql-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ql-pill.dev {
+  background: var(--green-bg);
+  color: var(--green-ink);
+  border: 1px solid var(--green-border);
+}
+
+.ql-pill.prod {
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+  border: 1px solid var(--amber-border);
+}
+
+.ql-link-btn {
+  border: none;
+  background: none;
+  color: var(--brand-blue);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+}
+
+.ql-link-btn.nowrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ql-link-btn:hover {
+  text-decoration: underline;
+}
+
+/* Primary Sidebar Navigation */
+.ql-portal-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ql-sidebar-section-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 10px 8px 4px;
+}
+
+.ql-portal-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.ql-portal-nav-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.ql-portal-nav-btn.active {
+  background: var(--brand-blue-bg);
+  border-color: #d2e3fc;
+  color: var(--brand-blue);
+}
+
+.ql-portal-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ql-portal-nav-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.ql-portal-nav-badge.done {
+  background: var(--green-bg);
+  color: var(--green-ink);
+  border-color: var(--green-border);
+}
+
+.ql-nav-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 6px 14px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-light);
+}
+
+.ql-nav-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  transition: all 0.14s ease;
+}
+
+.ql-nav-item:hover {
+  background: var(--bg-subtle);
+}
+
+.ql-nav-item.active {
+  background: #f8fbff;
+  border-color: #d2e3fc;
+}
+
+.ql-nav-icon {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.ql-nav-icon.done {
+  color: var(--green-ink);
+}
+
+.ql-nav-icon.pending {
+  color: var(--text-muted);
+}
+
+.ql-nav-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.ql-nav-pts {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.ql-sidebar-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Main Content Area */
+.ql-main {
+  padding: 28px clamp(24px, 3vw, 56px) 64px;
+  max-width: 1560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+@media (min-width: 1800px) {
+  body {
+    font-size: 15px;
+  }
+
+  .ql-main {
+    max-width: 1720px;
+  }
+}
+
+@media (max-width: 720px) {
+  .ql-main {
+    padding: 20px 18px 48px;
+  }
+}
+
+.ql-breadcrumb-bar {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Landing / Home View */
+.ql-home {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ql-home-hero {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.ql-home-hero-single {
+  padding: 26px 28px 22px;
+  max-width: 1120px;
+}
+
+.ql-lab-catalog-single {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.ql-catalog-card.challenge-tier {
+  border-color: #cbd5e1;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.ql-badge.amber {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ql-home-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--brand-blue);
+  margin-bottom: 6px;
+}
+
+.ql-home-hero h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.ql-home-hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ql-home-overall-box {
+  background: #f8fbff;
+  border: 1px solid #d2e3fc;
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ql-home-overall-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ql-home-overall-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ql-progress-track {
+  width: 100%;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.ql-progress-fill {
+  height: 100%;
+  background: var(--brand-blue);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.ql-progress-fill.complete {
+  background: var(--green-ink);
+}
+
+.ql-home-guide-strip {
+  background: #f8fafc;
+  border-top: 1px solid var(--border-light);
+  padding: 13px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ql-home-guide-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.ql-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  flex-shrink: 0;
+}
+
+.ql-secondary-btn:hover {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+  background: #f8fbff;
+}
+
+.ql-home-env-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 860px) {
+  .ql-home-env-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ql-home-env-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ql-home-env-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.ql-home-env-val-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ql-inline-code {
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ql-section-heading {
+  margin: 2px 0 -6px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.ql-lab-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+@media (max-width: 880px) {
+  .ql-lab-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ql-catalog-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.ql-catalog-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.ql-catalog-title {
+  margin: 0 0 6px;
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.32;
+}
+
+.ql-catalog-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ql-catalog-tasks {
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ql-catalog-task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.ql-catalog-task-row > span:nth-child(2) {
+  flex: 1;
+}
+
+.ql-catalog-task-done {
+  color: var(--text-primary);
+}
+
+.ql-catalog-task-pts {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ql-catalog-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.ql-catalog-prog-block {
+  width: 100%;
+}
+
+.ql-catalog-cta-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.ql-catalog-prog-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Orientation / Instructions Guide View */
+.ql-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 820px) {
+  .ql-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ql-guide-step-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ql-guide-step-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.ql-guide-step-card h3 {
+  margin: 0 0 6px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ql-guide-step-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.ql-guide-step-card code {
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: var(--bg-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Lab Hero & Mode Toggle */
+.ql-hero {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 22px;
+}
+
+.ql-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ql-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--brand-blue-bg);
+  color: var(--brand-blue);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.ql-hero h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.ql-hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.ql-mode-bar {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ql-mode-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ql-mode-toggle {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 4px;
+}
+
+.ql-mode-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ql-mode-btn.active {
+  background: var(--brand-blue);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Task Section Cards */
+.ql-task-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 26px 28px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: 20px;
+}
+
+.ql-task-card.verified {
+  border-color: var(--green-border);
+}
+
+.ql-task-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.ql-task-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-blue);
+  margin-bottom: 4px;
+}
+
+.ql-task-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ql-task-pts-badge {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ql-task-pts-badge.done {
+  background: var(--green-bg);
+  color: var(--green-ink);
+  border-color: var(--green-border);
+}
+
+.ql-objective {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* Content Blocks */
+.ql-prose h4,
+.ql-steps h4,
+.ql-table-wrap h4 {
+  margin: 16px 0 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ql-prose p {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+}
+
+.ql-callout {
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin: 14px 0;
+  border: 1px solid var(--border-light);
+}
+
+.ql-callout.info {
+  background: var(--brand-blue-bg);
+  border-color: #d2e3fc;
+}
+
+.ql-callout.warning {
+  background: var(--amber-bg);
+  border-color: var(--amber-border);
+}
+
+.ql-callout.tip {
+  background: var(--green-bg);
+  border-color: var(--green-border);
+}
+
+.ql-callout-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ql-callout p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.ql-callout ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.ql-callout li {
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+/* Interactive Challenge Mission Card (Distinct from Callout Notes) */
+.ql-challenge-card {
+  margin: 22px 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid #cbd5e1;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.ql-challenge-header {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 14px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ql-challenge-header-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ql-challenge-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fbbf24;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+
+.ql-challenge-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ql-challenge-status-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: #1e293b;
+  border: 1px solid #334155;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.ql-challenge-spec-bar {
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-light);
+  padding: 11px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ql-challenge-spec-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ql-challenge-spec-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.ql-challenge-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: #eef2f6;
+  border: 1px solid var(--border-strong);
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.ql-challenge-ident-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ql-challenge-ident-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #93c5fd;
+  color: #1d4ed8;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.ql-challenge-ident-chip:hover {
+  background: #eff6ff;
+  border-color: var(--brand-blue);
+}
+
+.ql-challenge-ident-chip code {
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.ql-challenge-static-chip {
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ql-challenge-body {
+  padding: 18px;
+}
+
+.ql-challenge-scenario {
+  margin: 0 0 14px;
+  color: #334155;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.ql-challenge-criteria-heading {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.ql-challenge-criteria-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ql-challenge-criterion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.14s ease;
+}
+
+.ql-challenge-criterion:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.ql-challenge-criterion.checked {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.ql-challenge-checkbox {
+  margin-top: 1px;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.ql-challenge-criterion-content {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.ql-challenge-tag {
+  display: inline-block;
+  background: #e2e8f0;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-right: 8px;
+}
+
+.ql-challenge-criterion.checked .ql-challenge-tag {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ql-challenge-req {
+  color: #334155;
+}
+
+.ql-challenge-tip {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #78350f;
+  font-size: 12.5px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ql-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.ql-links-row.inline {
+  margin: 8px 0 4px;
+  gap: 6px;
+}
+
+.ql-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid #d2e3fc;
+  background: #f8fbff;
+  color: var(--brand-blue);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.ql-action-pill.compact {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.ql-action-pill:hover {
+  background: var(--brand-blue-bg);
+  border-color: var(--brand-blue);
+}
+
+.ql-steps ol {
+  margin: 8px 0 14px;
+  padding-left: 22px;
+}
+
+.ql-steps li {
+  margin-bottom: 12px;
+}
+
+.ql-step-lead {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ql-step-detail {
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+
+.ql-code-card {
+  margin: 12px 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid #1e293b;
+  background: var(--code-bg);
+}
+
+.ql-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ql-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ql-copy-btn:hover {
+  background: #334155;
+}
+
+.ql-code-pre {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--code-ink);
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.ql-table-wrap {
+  margin: 14px 0;
+  overflow-x: auto;
+}
+
+.ql-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.ql-table th {
+  background: var(--bg-subtle);
+  text-align: left;
+  padding: 9px 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.ql-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: top;
+  color: var(--text-secondary);
+}
+
+.ql-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+@media (max-width: 720px) {
+  .ql-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ql-kpi-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.ql-kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ql-kpi-num {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.ql-kpi-num.danger {
+  color: var(--red-ink);
+}
+
+.ql-kpi-num.good {
+  color: var(--green-ink);
+}
+
+/* Checkpoint Verification Card */
+.ql-checkpoint {
+  margin-top: 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid #d2e3fc;
+  background: #f8fbff;
+  padding: 16px 18px;
+}
+
+.ql-checkpoint.passed {
+  border-color: var(--green-border);
+  background: #f4fbf6;
+}
+
+.ql-checkpoint.failed {
+  border-color: var(--amber-border);
+  background: #fffdf5;
+}
+
+.ql-checkpoint-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ql-checkpoint-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text-primary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.ql-checkpoint-retained-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+  border: 1px solid var(--amber-border);
+}
+
+.ql-checkpoint-hint {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.ql-check-btn {
+  border: none;
+  border-radius: 8px;
+  background: var(--brand-blue);
+  color: #ffffff;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease;
+}
+
+.ql-check-btn:hover:not(:disabled) {
+  background: var(--brand-blue-hover);
+}
+
+.ql-check-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.ql-check-btn.passed {
+  background: var(--green-ink);
+}
+
+.ql-check-btn.passed:hover:not(:disabled) {
+  background: #0f5c28;
+}
+
+.ql-check-btn.warning {
+  background: #b06000;
+}
+
+.ql-check-btn.warning:hover:not(:disabled) {
+  background: #8f4e00;
+}
+
+.ql-subchecks {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ql-subcheck-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.ql-subcheck-label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ql-subcheck-detail {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-top: 1px;
+}
+
+@keyframes ql-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ql-spin {
+  animation: ql-spin 0.9s linear infinite;
+}
+
+/* Role Preview Toggle Bar (Developers/Instructors Only) */
+.ql-preview-bar {
+  margin-top: auto;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px dashed var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.ql-preview-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.ql-preview-bar + .ql-sidebar-footer {
+  margin-top: 8px;
+}
+
+/* Educational Concept Diagrams */
+.ql-diagram-card {
+  margin: 16px 0 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.ql-diagram-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border-light);
+  background: #f8fbff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ql-diagram-eyebrow {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--brand-blue);
+  background: var(--brand-blue-bg);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+.ql-diagram-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ql-diagram-canvas {
+  padding: 18px;
+}
+
+.ql-flow-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .ql-flow-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ql-flow-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+}
+
+.ql-flow-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+}
+
+.ql-flow-node {
+  border-radius: 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ql-flow-node.slate {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.ql-flow-node.blue {
+  background: #f0f6ff;
+  border-color: #bfdbfe;
+}
+
+.ql-flow-node.indigo {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+
+.ql-flow-node.green {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.ql-flow-node.amber {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.ql-flow-node-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+
+.ql-flow-node strong {
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.ql-flow-node p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.ql-flow-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.ql-flow-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+
+/* Explore Anatomy Schematic */
+.ql-explore-schematic {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.ql-explore-schematic.modern-right {
+  grid-template-columns: minmax(0, 1fr) clamp(285px, 32%, 420px);
+}
+
+@media (max-width: 820px) {
+  .ql-explore-schematic {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ql-explore-panel {
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  padding: 13px 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ql-explore-panel.left {
+  background: #f8fafc;
+}
+
+.ql-explore-panel-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.ql-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ql-field-chip {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.ql-field-chip.dim {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ql-field-chip.meas {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.ql-field-chip.calc {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.ql-field-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.ql-explore-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: #f8fafc;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.ql-explore-strip.vis {
+  background: #f0f6ff;
+  border-color: #bfdbfe;
+}
+
+.ql-explore-strip.data {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+
+.ql-explore-strip.save {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.ql-explore-strip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 3px 8px;
+  flex-shrink: 0;
+}
+
+.ql-explore-run-pill {
+  margin-left: auto;
+  background: var(--brand-blue);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+/* Modeler SDLC & Performance Stack */
+.ql-modeler-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ql-modeler-band {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .ql-modeler-band {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ql-perf-bar {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 9px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ql-perf-bar-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #92400e;
+}
+
+.ql-perf-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #78350f;
+}
+
+.ql-perf-steps span {
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+
+.ql-diagram-caption {
+  padding: 10px 18px;
+  background: #f8fafc;
+  border-top: 1px solid var(--border-light);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Sample CSV Download & 1-Click Copy Dashboard Helper Cards */
+.ql-csv-card,
+.ql-copy-dash-card {
+  margin: 14px 0 18px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-md);
+  padding: 15px 18px;
+}
+
+.ql-csv-top,
+.ql-copy-dash-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ql-csv-meta,
+.ql-copy-dash-meta {
+  flex: 1;
+  min-width: 240px;
+}
+
+.ql-csv-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.ql-csv-meta p,
+.ql-copy-dash-meta p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ql-csv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ql-copy-dash-result {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ql-copy-dash-result.ok {
+  background: var(--green-bg);
+  border: 1px solid var(--green-border);
+  color: var(--green-ink);
+}
+
+.ql-copy-dash-result.err {
+  background: var(--red-bg);
+  border: 1px solid var(--red-border);
+  color: var(--red-ink);
+}

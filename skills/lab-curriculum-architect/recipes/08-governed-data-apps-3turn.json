@@ -1,0 +1,44 @@
+{
+  "id": "bonus_apps_2",
+  "numberLabel": "Bonus Part 2",
+  "title": "Inspect Local Preview, Iterate With a Second Prompt & Publish to Looker",
+  "durationLabel": "15 mins",
+  "points": 60,
+  "objective": "Review your live local preview like a business stakeholder, send a second conversational turn to refine the Data App, confirm the updated preview, and publish directly into Personal Folder #{{personalFolderId}}.",
+  "blocks": [
+    {
+      "kind": "steps",
+      "title": "Inspect Local Preview, Iterate & Publish",
+      "items": [
+        {
+          "lead": "Inspect Your Initial Build Locally",
+          "detail": "Open the local preview server, test filters, cross-filtering, Light/Dark mode, and interactive sliders."
+        },
+        {
+          "lead": "Send Prompt 2 to Iterate Based on Stakeholder Feedback",
+          "detail": "Add a secondary global filter, visual risk threshold highlight, and Reset / CSV Export controls in a single conversational turn."
+        },
+        {
+          "lead": "Send Prompt 3 to Publish Into Your Personal Folder",
+          "detail": "Publish the verified Data App inline extension directly into Personal Folder #{{personalFolderId}}.",
+          "links": [
+            { "label": "Open Personal Folder (#{{personalFolderId}})", "href": "/folders/{{personalFolderId}}" }
+          ]
+        }
+      ]
+    }
+  ],
+  "checkpoint": {
+    "title": "Bonus Checkpoint 2: Verify Published Data App in Personal Folder",
+    "hint": "Scans Personal Folder #{{personalFolderId}} for a live full-bleed dashboard mounting your published Data App inline extension.",
+    "passSummary": "Congratulations! Your governed Looker Data App is live inside Looker!",
+    "failSummary": "Run the publish prompt to publish your Data App to Personal Folder #{{personalFolderId}}, then re-check.",
+    "workspace": "preserve",
+    "checks": [
+      {
+        "type": "published_data_app",
+        "extensionPrefix": "db::"
+      }
+    ]
+  }
+}
