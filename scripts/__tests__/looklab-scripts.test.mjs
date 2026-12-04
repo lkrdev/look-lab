@@ -189,14 +189,14 @@ test('runDeploy snapshots and restores prior workspace_id on both success and fa
       return {};
     },
   };
-  await runDeploy({ projectId: 'aegis_insurance', productionBranch: 'main' }, okClient);
+  await runDeploy({ projectId: 'sample_lab', productionBranch: 'main' }, okClient);
   assert.deepEqual(
     calls.map((c) => `${c.method} ${c.apiPath}${c.body?.workspace_id ? `:${c.body.workspace_id}` : ''}`),
     [
       'GET /session',
       'PATCH /session:dev',
-      'PATCH /projects/aegis_insurance',
-      'POST /projects/aegis_insurance/deploy_ref_to_production',
+      'PATCH /projects/sample_lab',
+      'POST /projects/sample_lab/deploy_ref_to_production',
       'PATCH /session:production',
     ]
   );
@@ -211,7 +211,7 @@ test('runDeploy snapshots and restores prior workspace_id on both success and fa
     },
   };
   await assert.rejects(
-    () => runDeploy({ projectId: 'aegis_insurance', productionBranch: 'main' }, failClient),
+    () => runDeploy({ projectId: 'sample_lab', productionBranch: 'main' }, failClient),
     /git remote unreachable/
   );
   assert.equal(failCalls.at(-1)?.method, 'PATCH');
