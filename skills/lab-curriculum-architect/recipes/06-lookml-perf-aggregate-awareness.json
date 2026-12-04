@@ -1,11 +1,12 @@
 {
   "id": "modelers_task1",
-  "numberLabel": "Module 1",
-  "title": "Isolated Dev Branch, Caching, Date Guardrails & Compact Aggregate Awareness",
-  "durationLabel": "15 mins",
+  "numberLabel": "Task 1",
+  "title": "Dev Mode Setup, Date Guardrails & Compact Aggregate Awareness",
+  "durationLabel": "12 mins",
   "points": 35,
+  "tier": "core",
   "supportsWorkflowToggle": true,
-  "objective": "Create a personal Development Mode branch from master, add a datagroup and default date guardrail, and author a compact timezone-safe Aggregate Awareness rollup table.",
+  "objective": "Initialize your personal Development Mode copy, add a daily datagroup and `conditionally_filter` date guardrail using separate single-paste LookML blocks, and verify partition pruning in Explore. (For 45-min workshops, consider moving the Aggregate Table challenge into a decoupled `tier: \"stretch\"` task with `points: 0`.)",
   "blocks": [
     {
       "kind": "diagram",
@@ -15,64 +16,82 @@
     {
       "kind": "steps",
       "mode": "web_ide",
-      "title": "Step 1 — Enable Development Mode, Branch From master & Inspect Baseline Explore",
+      "title": "Initialize Development Mode & Create Developer Copy (Looker Web IDE)",
       "items": [
         {
-          "lead": "Turn Development Mode ON & Create Branch From master",
-          "detail": "Toggle Development mode ON in Looker's Main menu, open the LookML IDE, click Git Actions -> View branches -> New Branch, set Create From to master, and name your branch lab/{{userAlias}}.",
+          "lead": "Turn Development Mode ON",
+          "detail": "Open Looker's top-left **Main menu (`☰`)** and flip **Development mode** ON.",
+          "expectedOutcome": "The blue **You are in Development mode.** banner appears across the top of Looker."
+        },
+        {
+          "lead": "Click Create Developer Copy",
+          "detail": "Open your LookML project and click the blue **Create Developer Copy** button to initialize your isolated Git clone and auto-created `dev-*` personal branch.",
           "links": [
             { "label": "Open Looker IDE", "href": "/projects/<PROJECT_ID>" }
           ],
-          "code": "lab/{{userAlias}}",
-          "codeLanguage": "text"
+          "substeps": [
+            "For solo workshop labs, stay directly on your auto-created `dev-*` personal branch (faster and zero extra Git steps).",
+            "Optional named branch: open **Git Actions** (left rail) > click the **Git branch dropdown** next to your current branch name > select **New Branch** > choose `master` under **Create From** > enter `lab/{{userAlias}}` > click **Create**."
+          ],
+          "expectedOutcome": "LookML files unlock for editing and **Validate LookML** passes with 0 errors."
         },
         {
-          "lead": "Inspect Baseline Explore Behavior",
-          "detail": "Open the Explore in Dev Mode and note there are no default date filters applied before adding conditionally_filter.",
+          "lead": "Inspect Baseline Explore Filter Bar",
+          "detail": "Open the Explore in Dev Mode and inspect the top **Filters** bar.",
           "links": [
             { "label": "Open Explore", "href": "/explore/<MODEL>/<EXPLORE>" }
-          ]
+          ],
+          "expectedOutcome": "No default date filter is applied yet — any query scans all historical partitions."
         }
       ]
     },
     {
+      "kind": "code",
+      "mode": "web_ide",
+      "title": "Snippet 1A — Paste ABOVE explore: <EXPLORE> in models/<MODEL>.model.lkml",
+      "language": "lookml",
+      "copyLabel": "Copy Datagroup Block",
+      "code": "datagroup: daily_etl_datagroup {\n  sql_trigger: SELECT CURRENT_DATE() ;;\n  max_cache_age: \"24 hours\"\n  description: \"Refreshes cache and rollups once per UTC day.\"\n}"
+    },
+    {
+      "kind": "code",
+      "mode": "web_ide",
+      "title": "Snippet 1B — Paste INSIDE explore: <EXPLORE> { ... } in models/<MODEL>.model.lkml",
+      "language": "lookml",
+      "copyLabel": "Copy Explore Guardrails",
+      "code": "  persist_with: daily_etl_datagroup\n\n  conditionally_filter: {\n    filters: [<EXPLORE>.created_date: \"90 days\"]\n    unless: [<EXPLORE>.order_id, users.id]\n  }"
+    },
+    {
       "kind": "steps",
       "mode": "antigravity_cli",
-      "title": "Step 1 (AI-Assisted) — Authenticate looker-cli (OAuth PKCE) & Checkout Personal Branch",
+      "title": "Authenticate looker-cli (OAuth PKCE) & Checkout Personal Branch",
       "items": [
         {
-          "lead": "Authenticate via OAuth PKCE & Checkout Personal Branch",
-          "detail": "Sign in to looker-cli with OAuth PKCE (com.looker.cli), switch to dev workspace, checkout lab/{{userAlias}}, and launch Antigravity (agy) with looker-skills installed.",
-          "code": "looker-cli session login --oauth\nlooker-cli session update dev\nlooker-cli project checkout <PROJECT_ID> lab/{{userAlias}}\naggy || agy",
+          "lead": "Enable Development Mode & Create Developer Copy",
+          "detail": "In Looker's **Main menu (`☰`)**, toggle **Development mode** ON, open `/projects/<PROJECT_ID>`, and click **Create Developer Copy**.",
+          "links": [
+            { "label": "Open Looker IDE", "href": "/projects/<PROJECT_ID>" }
+          ]
+        },
+        {
+          "lead": "Authenticate via OAuth PKCE & Checkout Branch",
+          "detail": "Sign in to `looker-cli` with OAuth PKCE (`com.looker.cli`), switch to the `dev` workspace, checkout `lab/{{userAlias}}`, and launch Antigravity (`agy`) with `looker-skills` installed.",
+          "code": "looker-cli session login --oauth\nlooker-cli session update dev\nlooker-cli project checkout <PROJECT_ID> lab/{{userAlias}}\nmkdir -p ~/looker-lab-workspace && cd ~/looker-lab-workspace && agy",
           "codeLanguage": "bash"
         }
       ]
     }
   ],
   "checkpoint": {
-    "title": "Checkpoint 1: Verify Dev Branch, LookML Validator, Date Guardrail & Aggregate Table",
-    "hint": "Verifies your personal branch, 0 LookML validation errors, conditionally_filter date guardrail, and compiled SQL hitting your compact aggregate_table.",
-    "passSummary": "Checkpoint 1 passed! Personal branch, date guardrails, and compact Aggregate Awareness rollup verified.",
+    "title": "Checkpoint 1: Verify Dev Branch, LookML Validator & Date Guardrail",
+    "hint": "Verifies your personal branch, 0 LookML validation errors, and `conditionally_filter` date guardrail.",
+    "passSummary": "Checkpoint 1 passed! Personal branch and date guardrails verified.",
     "failSummary": "Address the highlighted LookML optimization items in Development Mode and re-check.",
     "workspace": "dev",
     "checks": [
-      { "type": "dev_branch", "projectId": "<PROJECT_ID>", "disallowBranches": ["master", "main", "solution"] },
+      { "type": "dev_branch", "projectId": "<PROJECT_ID>", "disallowBranches": ["master", "main", "solution"], "stopOnFail": true },
       { "type": "lookml_validate", "projectId": "<PROJECT_ID>" },
-      { "type": "explore_guardrails", "model": "<MODEL>", "explore": "<EXPLORE>", "guardrailType": "conditionally_filter", "fieldContains": "created" },
-      {
-        "type": "sql_pattern_check",
-        "id": "aggregate_table_hit",
-        "label": "Compact Aggregate Awareness rollup active in compiled SQL",
-        "query": {
-          "model": "<MODEL>",
-          "view": "<EXPLORE>",
-          "fields": ["<CATEGORY_DIM>", "<MEASURE_1>"],
-          "filters": { "<UNLESS_FIELD>": "<UNLESS_VALUE>" },
-          "limit": "5"
-        },
-        "fromTableRegex": "FROM\\s+[`\"]?[^`\"\\s]*<AGG_TABLE_NAME>",
-        "diagnosticCommentPrefix": "-- Did not use"
-      }
+      { "type": "explore_guardrails", "model": "<MODEL>", "explore": "<EXPLORE>", "guardrailType": "conditionally_filter", "fieldContains": "created" }
     ]
   }
 }

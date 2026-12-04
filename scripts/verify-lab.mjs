@@ -48,6 +48,43 @@ const KNOWN_TEMPLATE_TOKENS = new Set([
   'branchPrefix',
 ]);
 
+function checkInlineMarkup(str, loc, errors) {
+  if (typeof str !== 'string') return;
+  if (str.includes('```')) {
+    errors.push(`${loc}: fenced triple-backtick code blocks are forbidden inside prose/steps; use a dedicated code block`);
+  }
+  const tickCount = (str.match(/`/g) ?? []).length;
+  if (tickCount % 2 !== 0) {
+    errors.push(`${loc}: unbalanced inline backtick in text`);
+  }
+  if (/view\s+branches/i.test(str)) {
+    errors.push(
+      `${loc}: stale Looker IDE path "View branches" — use "Create Developer Copy" and the Git branch dropdown -> "New Branch"`
+    );
+  }
+}
+
+function checkSingleLocationLookmlSnippet(code, loc, errors) {
+  if (typeof code !== 'string') return;
+  const lkmlFiles = new Set((code.match(/[a-zA-Z0-9_/-]+\.(?:view|model|explore)\.lkml/g) ?? []).map((f) => f.toLowerCase()));
+  if (lkmlFiles.size >= 2) {
+    errors.push(
+      `${loc}: combined multi-file LookML snippet (${Array.from(lkmlFiles).join(', ')}) — split into 1 Copy Card per paste location`
+    );
+  }
+  const numberedCommentSections = code.match(/^\s*#\s*[1-9]\.\s+/gm) ?? [];
+  if (numberedCommentSections.length >= 2) {
+    errors.push(
+      `${loc}: combined multi-section LookML snippet (${numberedCommentSections.length} numbered comment sections) — split into separate Copy Cards`
+    );
+  }
+  if (/^\s*#\s*Add\b.*above\b/im.test(code) && /^\s*#\s*Inside\b/im.test(code)) {
+    errors.push(
+      `${loc}: combined multi-location LookML snippet (above + inside block) — split into separate Copy Cards`
+    );
+  }
+}
+
 function checkTemplates(str, loc, errors) {
   if (typeof str !== 'string') return;
   for (const m of str.matchAll(/\{\{([^}]+)\}\}/g)) {
@@ -96,9 +133,16 @@ export function validateSpecStatic(spec, options = {}) {
       errors.push(`Core developer lab "${lab.id}" must set requiresDeveloper: true so non-developers cannot see LookML labs`);
     }
 
-    const totalPts = (lab.tasks ?? []).reduce((sum, t) => sum + Number(t.points ?? 0), 0);
+    const coreTasks = (lab.tasks ?? []).filter((t) => t.tier !== 'stretch');
+    const stretchTasks = (lab.tasks ?? []).filter((t) => t.tier === 'stretch');
+    const totalPts = coreTasks.reduce((sum, t) => sum + Number(t.points ?? 0), 0);
     if (totalPts !== 100) {
-      errors.push(`Lab "${lab.id}" task points must sum to 100 (got ${totalPts})`);
+      errors.push(`Lab "${lab.id}" core task points must sum to 100 (got ${totalPts})`);
+    }
+    for (const st of stretchTasks) {
+      if (Number(st.points ?? 0) !== 0) {
+        errors.push(`Stretch task "${st.id}" in lab "${lab.id}" must set points: 0 so it does not block 100/100 core completion`);
+      }
     }
 
     checkTemplates(lab.title, `lab:${lab.id}.title`, errors);
@@ -153,7 +197,7 @@ export function validateSpecStatic(spec, options = {}) {
         if (block.kind === 'prose') {
           for (const p of block.paragraphs ?? []) {
             checkTemplates(p, bLoc, errors);
-            if (p.includes('`')) errors.push(`${bLoc}: raw backticks are forbidden in prose`);
+            checkInlineMarkup(p, bLoc, errors);
           }
         } else if (block.kind === 'steps') {
           for (const [sIdx, item] of (block.items ?? []).entries()) {
@@ -162,15 +206,32 @@ export function validateSpecStatic(spec, options = {}) {
               errors.push(`${sLoc}: duplicate step numbering in lead "${item.lead}"`);
             }
             checkTemplates(item.detail, sLoc, errors);
-            if (item.detail.includes('`')) errors.push(`${sLoc}: raw backticks are forbidden in step detail`);
+            checkInlineMarkup(item.detail, sLoc, errors);
+            for (const sub of item.substeps ?? []) {
+              checkTemplates(sub, sLoc, errors);
+              checkInlineMarkup(sub, sLoc, errors);
+            }
+            for (const fld of item.fields ?? []) {
+              checkTemplates(fld.value, sLoc, errors);
+              checkInlineMarkup(fld.value, sLoc, errors);
+            }
+            if (item.expectedOutcome) {
+              checkTemplates(item.expectedOutcome, sLoc, errors);
+              checkInlineMarkup(item.expectedOutcome, sLoc, errors);
+            }
             for (const l of item.links ?? []) checkLink(l, sLoc);
+          }
+        } else if (block.kind === 'code') {
+          checkTemplates(block.code, bLoc, errors);
+          if (String(block.language || '').toLowerCase() === 'lookml') {
+            checkSingleLocationLookmlSnippet(block.code, bLoc, errors);
           }
         } else if (block.kind === 'callout') {
           checkTemplates(block.body, bLoc, errors);
-          if (block.body.includes('`')) errors.push(`${bLoc}: raw backticks are forbidden in callout body`);
+          checkInlineMarkup(block.body, bLoc, errors);
           for (const b of block.bullets ?? []) {
             checkTemplates(b, bLoc, errors);
-            if (b.includes('`')) errors.push(`${bLoc}: raw backticks are forbidden in callout bullets`);
+            checkInlineMarkup(b, bLoc, errors);
           }
           for (const l of block.links ?? []) checkLink(l, bLoc);
         } else if (block.kind === 'links') {
@@ -183,6 +244,7 @@ export function validateSpecStatic(spec, options = {}) {
             errors.push(`${bLoc}: consumer track challenge cards must set variant: "hands_on"`);
           }
           const combined = `${block.scenario} ${(block.criteria ?? []).map((c) => c.requirement).join(' ')} ${block.tip ?? ''}`;
+          checkInlineMarkup(combined, bLoc, errors);
           if (/\b(measure|dimension|aggregate_table):\s*[a-z0-9_]+\s*\{/i.test(combined)) {
             errors.push(`${bLoc}: literal LookML solution block leaked into student challenge card`);
           }

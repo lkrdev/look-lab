@@ -73,11 +73,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const developerLabs = effectiveIsDeveloper ? labs.filter((l) => l.track === 'developer') : [];
 
   const renderLabCard = (lab: LabDefinitionSpec) => {
-    const labEarned = lab.tasks.reduce((s, t) => s + (isTaskDone(t.id) ? t.points : 0), 0);
-    const labTotal = lab.tasks.reduce((s, t) => s + t.points, 0);
+    const coreTasks = lab.tasks.filter((t) => t.tier !== 'stretch');
+    const stretchTasks = lab.tasks.filter((t) => t.tier === 'stretch');
+    const labEarned = coreTasks.reduce((s, t) => s + (isTaskDone(t.id) ? t.points : 0), 0);
+    const labTotal = coreTasks.reduce((s, t) => s + t.points, 0);
     const labPct = labTotal > 0 ? Math.round((labEarned / labTotal) * 100) : 0;
-    const completedTasksCount = lab.tasks.filter((t) => isTaskDone(t.id)).length;
-    const firstIncomplete = lab.tasks.find((t) => !isTaskDone(t.id)) ?? lab.tasks[0];
+    const completedCoreCount = coreTasks.filter((t) => isTaskDone(t.id)).length;
+    const completedStretchCount = stretchTasks.filter((t) => isTaskDone(t.id)).length;
+    const firstIncomplete =
+      coreTasks.find((t) => !isTaskDone(t.id)) ??
+      stretchTasks.find((t) => !isTaskDone(t.id)) ??
+      lab.tasks[0];
     const isChallengeTier = lab.tier === 'challenge';
 
     const displayBadge = effectiveIsDeveloper ? lab.badgeText : (lab.consumerBadgeText ?? lab.badgeText);
@@ -114,7 +120,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         <div className="ql-catalog-tasks">
-          {lab.tasks.map((t) => {
+          {coreTasks.map((t) => {
             const done = isTaskDone(t.id);
             return (
               <div key={t.id} className="ql-catalog-task-row">
@@ -130,13 +136,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             );
           })}
+          {stretchTasks.length > 0 && (
+            <div className="ql-catalog-stretch-divider">
+              <span>Optional Stretch Challenges ({completedStretchCount}/{stretchTasks.length} badges)</span>
+            </div>
+          )}
+          {stretchTasks.map((t) => {
+            const done = isTaskDone(t.id);
+            return (
+              <div key={t.id} className="ql-catalog-task-row stretch">
+                {done ? (
+                  <CheckCircle2 size={15} color="#6b21a8" style={{ flexShrink: 0, marginTop: 2 }} />
+                ) : (
+                  <Zap size={14} color="#7c3aed" style={{ flexShrink: 0, marginTop: 2 }} />
+                )}
+                <span className={done ? 'ql-catalog-task-done' : ''}>
+                  <strong>{t.numberLabel}:</strong> {interpolate(t.title)}
+                </span>
+                <span className="ql-catalog-task-pts stretch">Bonus</span>
+              </div>
+            );
+          })}
         </div>
 
         <div className="ql-catalog-footer">
           <div className="ql-catalog-prog-block">
             <div className="ql-catalog-prog-label">
               <span>
-                {completedTasksCount} of {lab.tasks.length} checkpoints complete
+                {completedCoreCount} of {coreTasks.length} core checkpoints
+                {stretchTasks.length > 0 ? ` · ${completedStretchCount}/${stretchTasks.length} stretch` : ''}
               </span>
               <strong>
                 {labEarned} / {labTotal} pts ({labPct}%)

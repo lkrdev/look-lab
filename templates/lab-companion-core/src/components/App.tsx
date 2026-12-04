@@ -42,7 +42,12 @@ import {
   type LookerBridge,
   type MetricBannerResult,
 } from '../services/lookerApi';
-import { createDefaultProgress, loadLearnerProgress, saveLearnerProgress } from '../services/progressStore';
+import {
+  createDefaultProgress,
+  loadLearnerProgress,
+  recordPortalHeartbeat,
+  saveLearnerProgress,
+} from '../services/progressStore';
 import { getProgramSpec, hydrateBakedSpec } from '../services/specLoader';
 import { verifyTask } from '../services/verifierEngine';
 import { ChallengeTaskCard } from './ChallengeTaskCard';
@@ -50,6 +55,7 @@ import { CheckpointCard } from './CheckpointCard';
 import { ConceptDiagramCard } from './ConceptDiagramCard';
 import { HomeView } from './HomeView';
 import { HowItWorksView } from './HowItWorksView';
+import { RichText } from './RichText';
 
 hydrateBakedSpec(BAKED_PROGRAM_SPEC, BAKED_CHECKPOINTS_B64);
 
@@ -186,6 +192,13 @@ export const App: React.FC = () => {
         if (!mounted) return;
         setProgress(saved);
         setWorkflowMode(saved.preferredWorkflowMode);
+        if (b.mode === 'extension') {
+          void recordPortalHeartbeat(b, saved, spec.branding.artifactNamespace)
+            .then((hb) => {
+              if (mounted) setProgress((cur) => ({ ...cur, firstOpenedAt: hb.firstOpenedAt, lastSeenAt: hb.lastSeenAt }));
+            })
+            .catch(() => {});
+        }
 
         for (const [widgetId, widget] of Object.entries(spec.liveWidgets ?? {})) {
           if (widget.kind === 'metric_banner' && (!widget.developerOnly || ctx.canDevelop)) {
@@ -238,12 +251,21 @@ export const App: React.FC = () => {
 
   const activeLabScore = useMemo(() => {
     if (!activeLab) return null;
-    const earned = activeLab.tasks.reduce((s, t) => s + (isTaskDone(t.id) ? t.points : 0), 0);
-    const possible = activeLab.tasks.reduce((s, t) => s + t.points, 0);
+    const coreTasks = activeLab.tasks.filter((t) => t.tier !== 'stretch');
+    const stretchTasks = activeLab.tasks.filter((t) => t.tier === 'stretch');
+    const earned = coreTasks.reduce((s, t) => s + (isTaskDone(t.id) ? t.points : 0), 0);
+    const possible = coreTasks.reduce((s, t) => s + t.points, 0);
+    const stretchDone = stretchTasks.filter((t) => isTaskDone(t.id)).length;
     const displayBadge = effectiveIsDeveloper
       ? activeLab.badgeText
       : (activeLab.consumerBadgeText ?? activeLab.badgeText);
-    return { kicker: `${displayBadge} Score`, earned, possible };
+    return {
+      kicker: `${displayBadge} Score`,
+      earned,
+      possible,
+      stretchDone,
+      stretchTotal: stretchTasks.length,
+    };
   }, [activeLab, effectiveIsDeveloper, isTaskDone]);
 
   const refreshContext = useCallback(async () => {
@@ -387,7 +409,9 @@ export const App: React.FC = () => {
           <div key={idx} className="ql-prose">
             {block.title && <h3>{interpolate(block.title)}</h3>}
             {block.paragraphs.map((p, i) => (
-              <p key={i}>{interpolate(p)}</p>
+              <p key={i}>
+                <RichText text={interpolate(p)} />
+              </p>
             ))}
           </div>
         );
@@ -410,11 +434,15 @@ export const App: React.FC = () => {
               <Sparkles size={15} />
               <span>{interpolate(block.title)}</span>
             </div>
-            <p>{interpolate(block.body)}</p>
+            <p>
+              <RichText text={interpolate(block.body)} />
+            </p>
             {block.bullets && block.bullets.length > 0 && (
               <ul>
                 {block.bullets.map((b, i) => (
-                  <li key={i}>{interpolate(b)}</li>
+                  <li key={i}>
+                    <RichText text={interpolate(b)} />
+                  </li>
                 ))}
               </ul>
             )}
@@ -480,35 +508,70 @@ export const App: React.FC = () => {
 
       case 'steps':
         return (
-          <div key={idx} className="ql-prose">
+          <div key={idx} className="ql-prose ql-steps-wrap">
             {block.title && <h3>{interpolate(block.title)}</h3>}
-            <ol className="ql-steps">
+            <ol className="ql-steps ql-csb-steps">
               {block.items.map((step, i) => (
-                <li key={i}>
-                  <span className="ql-step-lead">{interpolate(step.lead)}</span>
-                  <div className="ql-step-detail">{interpolate(step.detail)}</div>
-                  {step.links && step.links.length > 0 && (
-                    <div className="ql-links-row inline">
-                      {step.links.map((item, lIdx) => (
-                        <button
-                          key={lIdx}
-                          type="button"
-                          className="ql-action-pill compact"
-                          onClick={() => bridge?.openUrl(interpolate(item.href), item.external)}
-                        >
-                          <span>{interpolate(item.label)}</span>
-                          <ExternalLink size={12} />
-                        </button>
-                      ))}
+                <li key={i} className="ql-csb-step-item">
+                  <div className="ql-step-body">
+                    <div className="ql-step-lead">
+                      <RichText text={interpolate(step.lead)} />
                     </div>
-                  )}
-                  {step.code && (
-                    <CodeSnippetCard
-                      title={step.codeLanguage ? `${step.lead} (${step.codeLanguage})` : step.lead}
-                      code={interpolate(step.code)}
-                      onCopy={(txt) => bridge?.copyText(txt) ?? Promise.resolve(false)}
-                    />
-                  )}
+                    <div className="ql-step-detail">
+                      <RichText text={interpolate(step.detail)} />
+                    </div>
+                    {step.substeps && step.substeps.length > 0 && (
+                      <ul className="ql-step-substeps">
+                        {step.substeps.map((sub, si) => (
+                          <li key={si}>
+                            <RichText text={interpolate(sub)} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {step.fields && step.fields.length > 0 && (
+                      <div className="ql-step-fields">
+                        {step.fields.map((f, fi) => (
+                          <div key={fi} className="ql-step-field-row">
+                            <span className="ql-step-field-label">{interpolate(f.label)}</span>
+                            <span className="ql-step-field-val">
+                              <RichText text={interpolate(f.value)} />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {step.links && step.links.length > 0 && (
+                      <div className="ql-links-row inline">
+                        {step.links.map((item, lIdx) => (
+                          <button
+                            key={lIdx}
+                            type="button"
+                            className="ql-action-pill compact"
+                            onClick={() => bridge?.openUrl(interpolate(item.href), item.external)}
+                          >
+                            <span>{interpolate(item.label)}</span>
+                            <ExternalLink size={12} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {step.code && (
+                      <CodeSnippetCard
+                        title={step.codeLanguage ? `${step.lead} (${step.codeLanguage})` : step.lead}
+                        code={interpolate(step.code)}
+                        onCopy={(txt) => bridge?.copyText(txt) ?? Promise.resolve(false)}
+                      />
+                    )}
+                    {step.expectedOutcome && (
+                      <div className="ql-step-outcome">
+                        <CheckCircle2 size={14} color="#137333" style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>
+                          <strong>What you should see:</strong> <RichText text={interpolate(step.expectedOutcome)} />
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </li>
               ))}
             </ol>
@@ -694,8 +757,9 @@ export const App: React.FC = () => {
   const firstVisibleLab = visibleLabs[0];
 
   const renderSidebarLabButton = (lab: LabDefinitionSpec) => {
-    const labEarned = lab.tasks.reduce((s, t) => s + (isTaskDone(t.id) ? t.points : 0), 0);
-    const labTotal = lab.tasks.reduce((s, t) => s + t.points, 0);
+    const coreTasks = lab.tasks.filter((t) => t.tier !== 'stretch');
+    const labEarned = coreTasks.reduce((s, t) => s + (isTaskDone(t.id) ? t.points : 0), 0);
+    const labTotal = coreTasks.reduce((s, t) => s + t.points, 0);
     const isActive = activeView === lab.id;
     const isChallenge = lab.tier === 'challenge';
     return (
@@ -751,6 +815,14 @@ export const App: React.FC = () => {
                 }}
               />
             </div>
+            {activeLabScore.stretchTotal > 0 && (
+              <div className="ql-score-stretch-line">
+                <Zap size={12} color="#7c3aed" />
+                <span>
+                  Stretch Badges: {activeLabScore.stretchDone} / {activeLabScore.stretchTotal} (optional)
+                </span>
+              </div>
+            )}
           </div>
         )}
 
@@ -874,7 +946,7 @@ export const App: React.FC = () => {
                         {t.numberLabel}: {interpolate(t.title)}
                       </div>
                       <div style={{ fontSize: 11, color: '#64748b' }}>
-                        {t.durationLabel} · {t.points} pts
+                        {t.durationLabel} · {t.tier === 'stretch' ? 'Optional Bonus' : `${t.points} pts`}
                       </div>
                     </div>
                   </button>
@@ -1007,36 +1079,70 @@ export const App: React.FC = () => {
                 )}
             </header>
 
-            {activeLab.tasks.map((task) => {
-              const latestRes = resultsByTask[task.id];
-              const isPersisted = Boolean(progress.completedTasks[task.id]);
-              return (
-                <section key={task.id} id={`task-${task.id}`} className="ql-task-card">
-                  <div className="ql-task-header">
-                    <div>
-                      <div className="ql-task-num">
-                        {task.numberLabel} · {task.durationLabel}
+            {(() => {
+              const coreTasks = activeLab.tasks.filter((t) => t.tier !== 'stretch');
+              const stretchTasks = activeLab.tasks.filter((t) => t.tier === 'stretch');
+              const renderTaskCard = (task: (typeof activeLab.tasks)[number]) => {
+                const latestRes = resultsByTask[task.id];
+                const isPersisted = Boolean(progress.completedTasks[task.id]);
+                const isStretch = task.tier === 'stretch';
+                return (
+                  <section
+                    key={task.id}
+                    id={`task-${task.id}`}
+                    className={`ql-task-card ${isStretch ? 'stretch' : ''} ${isPersisted ? 'verified' : ''}`}
+                  >
+                    <div className="ql-task-header">
+                      <div>
+                        <div className="ql-task-num">
+                          {task.numberLabel} · {task.durationLabel}
+                          {isStretch ? ' · Optional Stretch Challenge' : ''}
+                        </div>
+                        <h2 className="ql-task-title">{interpolate(task.title)}</h2>
+                        <p className="ql-task-obj">
+                          <RichText text={interpolate(task.objective)} />
+                        </p>
                       </div>
-                      <h2 className="ql-task-title">{interpolate(task.title)}</h2>
-                      <p className="ql-task-obj">{interpolate(task.objective)}</p>
+                      <span className={`ql-task-pts ${isStretch ? 'stretch' : ''}`}>
+                        {isStretch ? 'Bonus Badge' : `${task.points} pts`}
+                      </span>
                     </div>
-                    <span className="ql-task-pts">{task.points} pts</span>
-                  </div>
 
-                  {task.blocks.map((block, idx) => renderBlock(block, idx))}
+                    {task.blocks.map((block, idx) => renderBlock(block, idx))}
 
-                  <CheckpointCard
-                    title={interpolate(task.checkpoint.title)}
-                    hint={interpolate(task.checkpoint.hint)}
-                    points={task.points}
-                    isPersistedComplete={isPersisted}
-                    isRunning={Boolean(runningTaskIds[task.id])}
-                    latestResult={latestRes}
-                    onRunCheck={() => handleRunCheck(task.id)}
-                  />
-                </section>
+                    <CheckpointCard
+                      title={interpolate(task.checkpoint.title)}
+                      hint={interpolate(task.checkpoint.hint)}
+                      points={task.points}
+                      isStretch={isStretch}
+                      isPersistedComplete={isPersisted}
+                      isRunning={Boolean(runningTaskIds[task.id])}
+                      latestResult={latestRes}
+                      onRunCheck={() => handleRunCheck(task.id)}
+                    />
+                  </section>
+                );
+              };
+
+              return (
+                <>
+                  {coreTasks.map((t) => renderTaskCard(t))}
+                  {stretchTasks.length > 0 && (
+                    <div className="ql-stretch-divider">
+                      <div className="ql-stretch-divider-badge">
+                        <Zap size={14} />
+                        <span>Optional Stretch Challenges · Bonus Badges</span>
+                      </div>
+                      <p>
+                        Finished the 100-point core track early? Push your skills further below — every stretch
+                        challenge runs live Looker API verification without affecting your 100/100 lab completion score.
+                      </p>
+                    </div>
+                  )}
+                  {stretchTasks.map((t) => renderTaskCard(t))}
+                </>
               );
-            })}
+            })()}
           </>
         )}
       </main>

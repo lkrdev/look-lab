@@ -34,7 +34,12 @@ Inspect and adapt proven JSON starter blocks from `skills/lab-curriculum-archite
 ## Pedagogical Standards
 
 - Open every track with goals/context and a Concept Diagram (`kind: "diagram"`).
+- **Target ~30–35 mins for 100/100 Core completion** inside a 45-min live slot, starting with an **early-win Task 1 achievable in <5 mins** (for Developer tracks: turn Development mode ON, click **Create Developer Copy**, and confirm `0` LookML errors).
+- **Decouple harder/longer challenges** from the 100/100 score using `tier: "stretch"` and `points: 0` on `LabTaskSpec` so fast finishers earn verified Bonus Badges without blocking newcomers from completing 100/100.
+- **Cloud Skills Boost Step Pattern**: Keep `steps.items[]` atomic (1 action per numbered bullet), highlight UI controls with `**bold**` and identifiers with `` `code` ``, use `substeps` or `fields` for multi-field dialogs, and include `expectedOutcome` right before *Check My Progress*.
+- **Single-Location Code Snippets**: Always keep code meant for two separate files or two separate locations inside a file in **separate Copy Cards** (1 Copy Card = 1 paste target).
+- **Exact IDE Git Flow**: Always include clicking **Create Developer Copy** on first Dev Mode entry, and never reference nonexistent `View branches` (stay on auto-created `dev-*` personal branch for 45-min Web IDE labs, or use **Git Actions** > **Git branch dropdown** > **New Branch**).
 - Pair every Guided Walkthrough with an Independent Challenge (`variant: "hands_on"` on consumer tracks; `variant: "code"` on developer tracks with zero leaked LookML solution blocks).
-- Score each lab independently on a 100-point scale.
+- Score each lab independently on a 100-point core scale.
 - Spell out Looker acronyms on first use (e.g., *Native Derived Table (NDT)*) and describe Explores as *"predefined join patterns, dynamically joining only the tables each query needs"*.
-- Present a concise wireframe table (modules, durations, point allocations, check primitives, and required Looker entitlements) for approval before generating `lab-spec.json`.
+- Present a concise wireframe table (modules, core vs. stretch tiers, durations, point allocations, check primitives, required Looker entitlements, and whether the optional Admin Instructor Console is requested) for approval before generating `lab-spec.json`.

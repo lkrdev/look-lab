@@ -11,12 +11,22 @@ const repoRoot = path.resolve(__dirname, '..');
 const port = Number(process.env.PORT || 8780);
 const host = '127.0.0.1';
 const runtimeBundlePath = path.resolve(__dirname, 'looklab-preview-runtime.bundle.js');
+const adminRuntimeBundlePath = path.resolve(__dirname, 'looklab-admin-preview-runtime.bundle.js');
 
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB limit on proxy POST bodies
 
 function ensurePreviewRuntimeBuilt() {
   if (fs.existsSync(runtimeBundlePath)) return;
   const buildScript = path.resolve(repoRoot, 'templates/lab-companion-core/scripts/build.mjs');
+  execFileSync(process.execPath, [buildScript, '--preview-runtime'], {
+    cwd: path.resolve(repoRoot, 'templates/lab-companion-core'),
+    stdio: 'inherit',
+  });
+}
+
+function ensureAdminPreviewRuntimeBuilt() {
+  if (fs.existsSync(adminRuntimeBundlePath)) return;
+  const buildScript = path.resolve(repoRoot, 'templates/lab-companion-core/scripts/build-admin.mjs');
   execFileSync(process.execPath, [buildScript, '--preview-runtime'], {
     cwd: path.resolve(repoRoot, 'templates/lab-companion-core'),
     stdio: 'inherit',
@@ -165,6 +175,11 @@ const server = http.createServer(async (req, res) => {
     if (method === 'GET' && pathname === '/looklab-preview-runtime.bundle.js') {
       ensurePreviewRuntimeBuilt();
       sendFile(res, runtimeBundlePath, 'application/javascript; charset=utf-8');
+      return;
+    }
+    if (method === 'GET' && pathname === '/looklab-admin-preview-runtime.bundle.js') {
+      ensureAdminPreviewRuntimeBuilt();
+      sendFile(res, adminRuntimeBundlePath, 'application/javascript; charset=utf-8');
       return;
     }
     if (method === 'GET' && pathname === '/api/health') {

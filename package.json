@@ -16,6 +16,7 @@
     "verify": "node scripts/verify-lab.mjs",
     "sync-manifest": "node scripts/sync-manifest.mjs",
     "provision": "node scripts/provision-looker.mjs",
+    "provision:admin": "node scripts/provision-admin-console.mjs",
     "build:adapters": "sh tools/build-adapters.sh",
     "test:core": "npm --prefix templates/lab-companion-core test",
     "test": "npm --prefix templates/lab-companion-core test && node --test scripts/__tests__/*.test.mjs"

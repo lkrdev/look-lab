@@ -44,6 +44,8 @@ export interface PersistedProgress {
   >;
   preferredWorkflowMode: WorkflowMode;
   rolePreview?: RolePreviewMode;
+  firstOpenedAt?: string;
+  lastSeenAt?: string;
   updatedAt: string;
 }
 
@@ -165,6 +167,9 @@ export type ContentBlock =
       items: Array<{
         lead: string;
         detail: string;
+        substeps?: string[];
+        fields?: Array<{ label: string; value: string }>;
+        expectedOutcome?: string;
         code?: string;
         codeLanguage?: string;
         links?: ActionLink[];
@@ -390,6 +395,7 @@ export interface LabTaskSpec {
   title: string;
   durationLabel: string;
   points: number;
+  tier?: 'core' | 'stretch';
   supportsWorkflowToggle?: boolean;
   objective: string;
   blocks: ContentBlock[];

@@ -53,6 +53,8 @@ function parseProgressPayload(raw: unknown, userId: string): PersistedProgress {
     completedTasks,
     preferredWorkflowMode: mode,
     rolePreview,
+    firstOpenedAt: typeof rec.firstOpenedAt === 'string' ? rec.firstOpenedAt : undefined,
+    lastSeenAt: typeof rec.lastSeenAt === 'string' ? rec.lastSeenAt : undefined,
     updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : new Date().toISOString(),
   };
 }
@@ -85,9 +87,12 @@ export async function saveLearnerProgress(
   namespace: string
 ): Promise<PersistedProgress> {
   const key = progressArtifactKey(progress.userId);
+  const now = new Date().toISOString();
   const next: PersistedProgress = {
     ...progress,
-    updatedAt: new Date().toISOString(),
+    firstOpenedAt: progress.firstOpenedAt || now,
+    lastSeenAt: now,
+    updatedAt: now,
   };
 
   let existingVersion: number | undefined;
@@ -126,4 +131,23 @@ export async function saveLearnerProgress(
   }
 
   return next;
+}
+
+const HEARTBEAT_MIN_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
+ * Persists a lightweight firstOpenedAt / lastSeenAt heartbeat when a learner opens the portal
+ * in Looker (throttled to once every 5 minutes) so an optional Admin Console can distinguish
+ * "logged into Looker" from "opened Lab Companion (0 pts)".
+ */
+export async function recordPortalHeartbeat(
+  bridge: Pick<LookerBridge, 'rawRequest'>,
+  progress: PersistedProgress,
+  namespace: string
+): Promise<PersistedProgress> {
+  const lastSeenMs = progress.lastSeenAt ? Date.parse(progress.lastSeenAt) : 0;
+  if (progress.firstOpenedAt && lastSeenMs > 0 && Date.now() - lastSeenMs < HEARTBEAT_MIN_INTERVAL_MS) {
+    return progress;
+  }
+  return saveLearnerProgress(bridge, progress, namespace);
 }

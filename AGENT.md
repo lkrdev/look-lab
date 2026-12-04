@@ -22,7 +22,8 @@ LookLab turns a customer's live Looker models (Mode A) or a turnkey sandbox data
 2. Interview the author (or extract from their brief):
    - **Mode**: Mode A (existing customer Looker Explores/Dashboards) vs. Mode B (turnkey sandbox with baseline LookML + invariant tests).
    - **Tracks & Role-Gating**: Data Consumers & Explorers (`requiresDeveloper: false`), Data Modelers (`requiresDeveloper: true`), optional Bonus Challenge labs (e.g., Governed Data Apps — open to business users by default with `consumer*` copy overrides).
-   - **Time Budget & Branding**: Target 45–90 mins per lab, org name, branch prefix, artifact namespace.
+   - **Time Budget, Early Wins & Stretch Challenges**: Scope each lab's Core `100/100` track to **30–35 mins** inside a 45-min slot (with a <5-min early-win Task 1 checkpoint), and decouple advanced coding/styling challenges into optional `tier: "stretch"` (`points: 0`) tasks with Bonus Badges.
+   - **Optional Admin Instructor Console (Opt-In Only)**: Ask if the author wants a separate Admin-only Instructor Console (`<project_id>_admin::lab_admin`) for tracking participant account activation and lab scores. **Do NOT create or provision an Admin Console model/project unless the author explicitly requests it.**
 3. Load matching starter module templates from `skills/lab-curriculum-architect/recipes/`.
 
 ### Phase 2 — Live Grounding & Starter Asset Audit (`lab-model-discovery`)
@@ -52,7 +53,8 @@ Wait for user sign-off before proceeding to Phase 4.
 1. Generate `labs/<lab-name>/provision-manifest.json` (supporting paired Consumer + Developer cohorts, strictly excluding `admin_agents` and `deploy`) and `ADMIN_HANDOFF_RUNBOOK.md`.
 2. If caller has Looker Admin permissions: run `node scripts/provision-looker.mjs plan --manifest ...`, review the diff with the user, and run `apply` only after explicit confirmation.
 3. If caller is non-admin: hand off `ADMIN_HANDOFF_RUNBOOK.md` + `provision-manifest.json` + compiled `extensions/lab_companion.bundle.js` + `manifest.lkml`.
-4. Before workshop day, re-run `verify-lab.mjs` Stage 3 against live warehouse data to confirm all benchmarks and invariants remain valid after daily ETL refreshes.
+4. **Optional (On Explicit User Request Only) — Isolated Admin Instructor Console**: If and only if the author requested a live participant roster & score console, build and provision it into a **separate LookML project** (`<project_id>_admin`, excluded from all learner Model Sets) using `node scripts/provision-admin-console.mjs plan|apply --config ... --connection ...` (or generate `ADMIN_CONSOLE_RUNBOOK.md`).
+5. Before workshop day, re-run `verify-lab.mjs` Stage 3 against live warehouse data to confirm all benchmarks and invariants remain valid after daily ETL refreshes.
 
 ---
 

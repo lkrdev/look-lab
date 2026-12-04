@@ -1,30 +1,47 @@
 {
   "id": "modelers_task2",
-  "numberLabel": "Module 2",
-  "title": "Cross-View Semantic Metrics, Native Derived Tables & Vocabulary Synonyms",
-  "durationLabel": "20 mins",
+  "numberLabel": "Task 2",
+  "title": "Governed Financial Metrics & Vocabulary Synonyms",
+  "durationLabel": "12 mins",
   "points": 35,
+  "tier": "core",
   "supportsWorkflowToggle": true,
-  "objective": "Encode proprietary financial metrics, cross-view cohort measures backed by a Native Derived Table (NDT), and business synonyms centrally in LookML, then verify algebraic invariants against live data.",
+  "objective": "Encode proprietary net financial metrics and business `synonyms` centrally in LookML (using 1 single-location copy block per file), then verify algebraic invariants against live data. For 45-min workshops, move multi-file NDT cohort rollups into a decoupled `tier: \"stretch\"` challenge (`points: 0`).",
   "blocks": [
+    {
+      "kind": "steps",
+      "mode": "web_ide",
+      "title": "Add Governed Net Revenue & Synonyms (1 Paste Location Per File)",
+      "items": [
+        {
+          "lead": "Open the Primary Fact View",
+          "detail": "In the Looker IDE file browser, open `views/<PRIMARY_VIEW>.view.lkml` and locate the Financial section."
+        },
+        {
+          "lead": "Paste the Filtered Net Metric & Save",
+          "detail": "Paste the single-file LookML snippet below inside `view: <PRIMARY_VIEW>`, click **Save Changes**, and click **Validate LookML**.",
+          "expectedOutcome": "LookML Validator reports **0 errors**, and Explore shows `\$0.00` Net Revenue for Cancelled and Returned statuses."
+        }
+      ]
+    },
     {
       "kind": "challenge",
       "variant": "code",
       "badgeLabel": "Challenge 2",
-      "title": "Author Governed Net Metrics, Cohort Rates & Synonyms",
-      "scenario": "Add filtered net metrics and repeat cohort measures with meaningful business descriptions and >= 2 synonyms so dashboards and Conversational Analytics share one exact source of truth.",
+      "title": "Author Governed Net Metrics & AI Vocabulary Synonyms",
+      "scenario": "Add filtered `net_revenue` and `net_gross_margin` with clear `description` and `>= 2` business `synonyms` so dashboards and Conversational Analytics share one trusted definition.",
       "targetFile": "views/<PRIMARY_VIEW>.view.lkml",
-      "targetIdentifiers": ["<PRIMARY_VIEW>.net_revenue", "<PRIMARY_VIEW>.repeat_order_rate"],
+      "targetIdentifiers": ["<PRIMARY_VIEW>.net_revenue", "<PRIMARY_VIEW>.net_gross_margin"],
       "criteria": [
-        { "tag": "Exclusion Invariant", "requirement": "Filtered net revenue evaluates to 0 when status is Cancelled or Returned." },
-        { "tag": "Semantic Metadata", "requirement": "Include a clear description and at least 2 business synonyms on each metric." }
+        { "tag": "Exclusion Invariant", "requirement": "Filtered `net_revenue` evaluates to `0` when `status` is `Cancelled` or `Returned`." },
+        { "tag": "Semantic Metadata", "requirement": "Include a clear `description` and at least `2` business `synonyms` on each metric." }
       ]
     }
   ],
   "checkpoint": {
     "title": "Checkpoint 2: Verify Semantic Fields, Synonyms & Live Invariants",
     "hint": "Inspects your Dev Explore metadata and runs live algebraic invariant queries without hardcoding point-in-time dollar totals.",
-    "passSummary": "Checkpoint 2 passed! Cross-view financial and retention metrics verified.",
+    "passSummary": "Checkpoint 2 passed! Financial metrics and vocabulary synonyms verified.",
     "failSummary": "Fix the highlighted LookML field, synonym, or filter items in Dev Mode and re-check.",
     "workspace": "dev",
     "checks": [

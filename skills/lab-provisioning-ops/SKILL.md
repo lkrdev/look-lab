@@ -54,3 +54,31 @@ When running mixed Business Consumer + Developer workshops on a shared Looker in
    node scripts/provision-looker.mjs api-keys enable --group-id <GROUP_ID>   # Pre-workshop
    node scripts/provision-looker.mjs api-keys disable --group-id <GROUP_ID>  # Post-workshop (auto-revokes keys)
    ```
+
+## Optional Step (On Explicit User Request Only): Isolated Admin Instructor Console
+
+**Do NOT build or provision the Admin Instructor Console by default.** Only run this step when the user explicitly asks for an Admin-only view of participant account activation, checkpoint drop-off funnels, and completion scores.
+
+Because Looker grants extension access at the **Project / Model Set** level (and `search_artifacts` is not admin-restricted by Looker API), the Admin Console MUST always live in a **separate LookML project** (`<project_id>_admin`) with its own minimal model excluded from all learner Model Sets:
+
+```bash
+# 1. Preview isolated admin project plan & verify Model Set exclusion (read-only)
+node scripts/provision-admin-console.mjs plan \
+  --config labs/<lab-name>/admin-config.json \
+  --connection <CONNECTION_NAME>
+
+# 2. Build & deploy isolated bare-Git admin project to Production (only after explicit user confirmation)
+node scripts/provision-admin-console.mjs apply \
+  --config labs/<lab-name>/admin-config.json \
+  --connection <CONNECTION_NAME>
+
+# Optional: emit standalone Admin Console handoff runbook for non-admin authors
+node scripts/provision-admin-console.mjs runbook \
+  --config labs/<lab-name>/admin-config.json \
+  --connection <CONNECTION_NAME> \
+  --out labs/<lab-name>/ADMIN_CONSOLE_RUNBOOK.md
+```
+
+- **Admin URL**: `/extensions/<project_id>_admin::lab_admin`
+- **Hard Isolation**: Non-admin learner roles receive server-enforced `404` on the project/model, never see the extension in the Applications menu, and `lab_companion` never receives `search_artifacts` or user directory entitlements.
+- **Runtime Defense-in-Depth**: On load, the extension enforces a fail-closed `GET /user` check (`can.index_details === true && can.view_in_ui === true`) and masks email addresses by default for safe classroom screen-sharing.

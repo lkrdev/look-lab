@@ -21,6 +21,7 @@ node preview-server/start-preview.mjs labs/<lab-name>/lab-spec.json
 - Serves:
   - **Lab Gallery**: `http://127.0.0.1:8780/` (lists all `labs/*` and `examples/*`)
   - **Direct Lab Preview**: `http://127.0.0.1:8780/?lab=labs/<lab-name>/lab-spec.json`
+  - **Optional Admin Console Preview**: `http://127.0.0.1:8780/?admin=labs/<lab-name>/lab-spec.json` (sample cohort roster, funnel & score preview — only provision to Looker if explicitly requested)
 
 ## 2. How Local Preview Works Without Looker CORS
 

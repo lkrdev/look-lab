@@ -410,7 +410,7 @@ async function runSingleCheck(
               detail: isPersonal
                 ? `Active branch: ${branchName}`
                 : check.failDetail ??
-                  `Enable Development mode in Looker's Main menu, open /projects/${projectId} -> Git Actions -> View branches -> New Branch (Create From: master) named ${spec.branding.branchPrefix}${learner.userAlias}.`,
+                  `Enable Development mode in Looker's Main menu (☰), open /projects/${projectId}, and click "Create Developer Copy" (uses your auto-created dev-* personal branch, or open Git Actions -> Git branch dropdown -> New Branch from master).`,
             },
           ],
           stop: !isPersonal && Boolean(check.stopOnFail),

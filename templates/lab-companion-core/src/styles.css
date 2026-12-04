@@ -126,8 +126,45 @@ body {
   border-radius: var(--radius-lg);
   padding: 12px 14px;
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ql-score-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ql-score-num {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+.ql-score-num span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ql-timer {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #d2e3fc;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .ql-score-meta {
@@ -346,6 +383,54 @@ body {
   font-size: 11px;
   color: var(--text-muted);
   margin-top: 1px;
+}
+
+.ql-outline-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+
+.ql-outline-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 2px 6px;
+}
+
+.ql-task-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ql-task-nav-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  color: var(--text-primary);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.ql-task-nav-item:hover {
+  background: var(--bg-subtle);
+}
+
+.ql-task-nav-item.active {
+  background: #f8fbff;
+  border-color: #d2e3fc;
 }
 
 .ql-sidebar-footer {
@@ -876,7 +961,8 @@ body {
   margin-bottom: 12px;
 }
 
-.ql-task-kicker {
+.ql-task-kicker,
+.ql-task-num {
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -892,8 +978,10 @@ body {
   color: var(--text-primary);
 }
 
-.ql-task-pts-badge {
+.ql-task-pts-badge,
+.ql-task-pts {
   flex-shrink: 0;
+  white-space: nowrap;
   padding: 5px 11px;
   border-radius: 999px;
   font-size: 12px;
@@ -912,8 +1000,9 @@ body {
   border-color: var(--green-border);
 }
 
-.ql-objective {
-  margin: 0 0 18px;
+.ql-objective,
+.ql-task-obj {
+  margin: 6px 0 0;
   color: var(--text-secondary);
   font-size: 14px;
 }
@@ -1963,4 +2052,193 @@ body {
   background: var(--red-bg);
   border: 1px solid var(--red-border);
   color: var(--red-ink);
+}
+
+
+/* Cloud Skills Boost Step Styling, Rich Inline Formatting & Decoupled Stretch Challenges */
+.ql-ui-label {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ql-inline-chip {
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+}
+
+.ql-csb-steps {
+  list-style: none;
+  counter-reset: csb-step;
+  margin: 12px 0 18px;
+  padding-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ql-csb-step-item {
+  counter-increment: csb-step;
+  position: relative;
+  padding-left: 38px;
+  margin-bottom: 0;
+}
+
+.ql-csb-step-item::before {
+  content: counter(csb-step);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #e8f0fe;
+  color: #1a73e8;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bfdbfe;
+}
+
+.ql-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ql-csb-steps .ql-step-lead {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ql-csb-steps .ql-step-detail {
+  margin-left: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #334155;
+}
+
+.ql-step-substeps {
+  margin: 4px 0 4px 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.ql-step-fields {
+  margin: 6px 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.ql-step-field-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 210px) 1fr;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.ql-step-field-row:last-child {
+  border-bottom: none;
+}
+
+.ql-step-field-label {
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.ql-step-field-val {
+  color: #334155;
+}
+
+.ql-step-outcome {
+  margin-top: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #e6f4ea;
+  border: 1px solid #a8dab5;
+  color: #137333;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.ql-score-stretch-line {
+  margin-top: 2px;
+  padding-top: 7px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6b21a8;
+}
+
+.ql-stretch-divider {
+  margin: 28px 0 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px dashed #c084fc;
+  background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%);
+}
+
+.ql-stretch-divider-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b21a8;
+  margin-bottom: 4px;
+}
+
+.ql-stretch-divider p {
+  margin: 0;
+  font-size: 13px;
+  color: #4c1d95;
+}
+
+.ql-task-card.stretch {
+  border-color: #ddd6fe;
+}
+
+.ql-task-pts.stretch {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border: 1px solid #d8b4fe;
+}
+
+.ql-catalog-stretch-divider {
+  margin: 8px 0 4px;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b21a8;
+}
+
+.ql-catalog-task-pts.stretch {
+  color: #6b21a8;
+  font-weight: 700;
 }

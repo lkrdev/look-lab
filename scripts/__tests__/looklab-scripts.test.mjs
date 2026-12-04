@@ -6,6 +6,12 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseLookerCliConfig, validateApiPath } from '../lib/looker-client.mjs';
 import { buildAuthorizeUrl, createPkcePair, normalizeHttpsBaseUrl } from '../lib/oauth-pkce.mjs';
+import {
+  ADMIN_CORE_API_METHODS,
+  generateAdminConsoleRunbook,
+  renderAdminManifestLkml,
+  renderAdminModelLkml,
+} from '../provision-admin-console.mjs';
 import { generateAdminRunbook, runDeploy, validateProvisionManifest } from '../provision-looker.mjs';
 import { collectExternalOrigins, deriveCoreApiMethods, renderManifestLkml } from '../sync-manifest.mjs';
 import { validateSpecStatic } from '../verify-lab.mjs';
@@ -97,6 +103,44 @@ test('validateSpecStatic passes both example specs and blocks pedagogy/security 
   });
   const badRes = validateSpecStatic(badSpec);
   assert.ok(badRes.errors.some((e) => e.includes('broken Looker route')));
+
+  // Verify stale "View branches" and combined multi-file LookML snippets are blocked
+  const badIdeSpec = JSON.parse(fs.readFileSync(path.resolve(repoRoot, 'examples/coe-analyst-onboarding/lab-spec.json'), 'utf8'));
+  badIdeSpec.labs[0].tasks[0].blocks.push({
+    kind: 'steps',
+    items: [{ lead: 'Branch', detail: 'Click Git Actions -> View branches -> New Branch' }],
+  });
+  badIdeSpec.labs[0].tasks[0].blocks.push({
+    kind: 'code',
+    title: 'Combined',
+    language: 'lookml',
+    code: '# In views/01_a.view.lkml:\ndimension: a {}\n# In views/02_b.view.lkml:\ndimension: b {}',
+  });
+  const badIdeRes = validateSpecStatic(badIdeSpec);
+  assert.ok(badIdeRes.errors.some((e) => e.includes('View branches')));
+  assert.ok(badIdeRes.errors.some((e) => e.includes('combined multi-file LookML snippet')));
+});
+
+test('provision-admin-console renders isolated admin manifest, model, and runbook without leaking to learner app', () => {
+  const cfg = {
+    title: 'Workshop Admin Console',
+    adminProjectId: 'acme_lab_admin',
+    adminApplicationName: 'lab_admin',
+    targetProjectId: 'acme_lab',
+    artifactNamespace: 'acme_lab_progress',
+  };
+  const manifest = renderAdminManifestLkml(cfg);
+  assert.match(manifest, /project_name: "acme_lab_admin"/);
+  assert.match(manifest, /application: lab_admin/);
+  assert.match(manifest, /local_storage: no/);
+  for (const m of ADMIN_CORE_API_METHODS) {
+    assert.ok(manifest.includes(`"${m}"`), `Expected admin manifest method ${m}`);
+  }
+  const model = renderAdminModelLkml(cfg, 'my-bq-conn');
+  assert.match(model, /connection: "my-bq-conn"/);
+  const runbook = generateAdminConsoleRunbook(cfg, 'my-bq-conn');
+  assert.match(runbook, /excluded from all learner Model Sets/i);
+  assert.match(runbook, /\/extensions\/acme_lab_admin::lab_admin/);
 });
 
 test('provision-looker rejects admin_agents/deploy and generates clean two-cohort runbook', () => {

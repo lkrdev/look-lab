@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, CheckSquare, Compass, Copy, ExternalLink, FileCode2, Lightbulb, Square, Zap } from 'lucide-react';
 import type { ActionLink } from '../types';
+import { RichText } from './RichText';
 
 interface ChallengeTaskCardProps {
   variant?: 'code' | 'hands_on';
@@ -104,7 +105,9 @@ export const ChallengeTaskCard: React.FC<ChallengeTaskCardProps> = ({
       </div>
 
       <div className="ql-challenge-body">
-        <p className="ql-challenge-scenario">{scenario}</p>
+        <p className="ql-challenge-scenario">
+          <RichText text={scenario} />
+        </p>
 
         <div className="ql-challenge-criteria-heading">
           Acceptance Criteria (click rows to check off before running Check My Progress):
@@ -124,7 +127,9 @@ export const ChallengeTaskCard: React.FC<ChallengeTaskCardProps> = ({
                 </span>
                 <div className="ql-challenge-criterion-content">
                   <span className="ql-challenge-tag">{c.tag}</span>
-                  <span className="ql-challenge-req">{c.requirement}</span>
+                  <span className="ql-challenge-req">
+                    <RichText text={c.requirement} />
+                  </span>
                 </div>
               </button>
             );
@@ -150,7 +155,9 @@ export const ChallengeTaskCard: React.FC<ChallengeTaskCardProps> = ({
         {tip && (
           <div className="ql-challenge-tip">
             <Lightbulb size={15} style={{ flexShrink: 0, marginTop: 2, color: '#b06000' }} />
-            <span>{tip}</span>
+            <span>
+              <RichText text={tip} />
+            </span>
           </div>
         )}
       </div>

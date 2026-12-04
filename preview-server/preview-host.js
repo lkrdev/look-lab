@@ -6,6 +6,7 @@
 
   const params = new URLSearchParams(window.location.search);
   const labPath = params.get('lab');
+  const adminSpecPath = params.get('admin');
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -16,6 +17,140 @@
 
   const statusResp = await fetch('/api/status').then((r) => r.json()).catch(() => ({ status: { authenticated: false } }));
   const status = statusResp.status || { authenticated: false };
+
+  if (adminSpecPath) {
+    const specResp = await fetch(`/api/spec?path=${encodeURIComponent(adminSpecPath)}`).then((r) => r.json());
+    if (!specResp.ok || !specResp.spec) {
+      rootEl.replaceChildren(el('p', 'll-card-desc', `Failed to load spec for Admin Preview: ${specResp.error || 'Unknown'}`));
+      return;
+    }
+    const spec = specResp.spec;
+    const adminConfig = {
+      schemaVersion: '1.0',
+      title: `${spec.branding?.portalTitle || 'LookLab'} — Admin Console (Preview)`,
+      subtitle: `Optional Admin-Only Extension Preview (${spec.looker?.projectId || 'lab'}_admin::lab_admin)`,
+      orgName: spec.branding?.orgName || 'Workshop',
+      adminProjectId: `${spec.looker?.projectId || 'lab'}_admin`,
+      adminApplicationName: 'lab_admin',
+      targetProjectId: spec.looker?.projectId || 'lab',
+      artifactNamespace: spec.branding?.artifactNamespace || 'lab_progress',
+      branchPrefix: spec.branding?.branchPrefix || 'lab/',
+      defaultHideDisabled: true,
+      cohorts: [
+        { groupId: '101', label: 'Developers (Group 101)', track: 'developer' },
+        { groupId: '102', label: 'Explorers (Group 102)', track: 'consumer' },
+      ],
+      labs: (spec.labs || []).map((lab) => ({
+        id: lab.id,
+        shortTitle: lab.shortTitle,
+        badgeText: lab.badgeText,
+        track: lab.track,
+        tier: lab.tier,
+        tasks: (lab.tasks || []).map((t, idx) => ({
+          id: t.id,
+          numberLabel: t.numberLabel,
+          title: t.title,
+          points: t.tier === 'stretch' ? 0 : Number(t.points || 0),
+          tier: t.tier === 'stretch' ? 'stretch' : 'core',
+        })),
+      })),
+    };
+
+    const allTasks = adminConfig.labs.flatMap((l) => l.tasks);
+    const makeCompleted = (ids) => {
+      const m = {};
+      ids.forEach((id, i) => {
+        m[id] = { passedAt: new Date(Date.now() - (20 - i * 3) * 60000).toISOString(), summary: 'Verified' };
+      });
+      return m;
+    };
+    const scoreMap = (completed) => {
+      const out = {};
+      for (const lab of adminConfig.labs) {
+        const core = lab.tasks.filter((t) => t.tier !== 'stretch');
+        const stretch = lab.tasks.filter((t) => t.tier === 'stretch');
+        const coreEarned = core.reduce((s, t) => s + (completed[t.id] ? t.points : 0), 0);
+        const corePossible = core.reduce((s, t) => s + t.points, 0);
+        out[lab.id] = {
+          labId: lab.id,
+          coreEarned,
+          corePossible,
+          corePct: corePossible > 0 ? Math.round((coreEarned / corePossible) * 100) : 0,
+          stretchCompleted: stretch.filter((t) => completed[t.id]).length,
+          stretchTotal: stretch.length,
+          completedTaskIds: lab.tasks.filter((t) => completed[t.id]).map((t) => t.id),
+        };
+      }
+      return out;
+    };
+
+    const sampleRows = [
+      { name: 'Alex Rivera', email: 'alex.rivera@example-corp.com', grp: '101', status: 'active', done: allTasks.map((t) => t.id), dev: ['dev-alex-rivera-a1b2'], shared: ['lab/alex_rivera'] },
+      { name: 'Jordan Lee', email: 'jordan.lee@example-corp.com', grp: '101', status: 'active', done: allTasks.filter((t) => t.tier !== 'stretch').map((t) => t.id), dev: ['dev-jordan-lee-c3d4'], shared: [] },
+      { name: 'Sam Patel', email: 'sam.patel@example-corp.com', grp: '102', status: 'active', done: (adminConfig.labs[0]?.tasks || []).slice(0, 3).map((t) => t.id), dev: [], shared: [] },
+      { name: 'Taylor Chen', email: 'taylor.chen@example-corp.com', grp: '102', status: 'pending_invite', done: [], dev: [], shared: [] },
+    ].map((r, i) => {
+      const completed = makeCompleted(r.done);
+      return {
+        userId: String(1001 + i),
+        displayName: r.name,
+        email: r.email,
+        emailDomain: 'example-corp.com',
+        cohortLabels: [r.grp === '101' ? 'Developers (Group 101)' : 'Explorers (Group 102)'],
+        cohortGroupIds: [r.grp],
+        isDeveloperCohort: r.grp === '101',
+        accountStatus: r.status,
+        createdAt: new Date(Date.now() - 86400000).toISOString(),
+        loggedInAt: r.status === 'active' ? new Date(Date.now() - 7200000).toISOString() : null,
+        api3KeyCount: i === 0 ? 1 : 0,
+        personalFolderId: String(2000 + i),
+        portalOpened: r.done.length > 0,
+        firstOpenedAt: r.done.length > 0 ? new Date(Date.now() - 3600000).toISOString() : null,
+        lastSeenAt: r.done.length > 0 ? new Date(Date.now() - 300000).toISOString() : null,
+        lastCheckpointAt: r.done.length > 0 ? new Date(Date.now() - 300000).toISOString() : null,
+        workflowMode: r.done.length > 0 ? 'web_ide' : null,
+        completedTasks: completed,
+        labScores: scoreMap(completed),
+        devBranches: r.dev,
+        sharedBranches: r.shared,
+      };
+    });
+
+    window.__LOOKLAB_PREVIEW__ = { enabled: true, lookerBaseUrl: status.lookerBaseUrl || '', spec };
+    window.__LOOKLAB_ADMIN_PREVIEW__ = {
+      enabled: true,
+      config: adminConfig,
+      mockSnapshot: {
+        fetchedAt: new Date().toISOString(),
+        adminDisplayName: status.displayName || 'Preview Admin',
+        adminEmail: '',
+        config: adminConfig,
+        resolvedCohorts: [
+          { groupId: '101', label: 'Developers (Group 101)', track: 'developer', userCount: 2 },
+          { groupId: '102', label: 'Explorers (Group 102)', track: 'consumer', userCount: 2 },
+        ],
+        participants: sampleRows,
+        totalArtifactCount: 3,
+        warnings: ['Preview mode showing sample cohort data. Deploy as an isolated LookML project to read live Looker cohorts.'],
+      },
+    };
+
+    const dock = el('div', 'll-dock');
+    const navGrp = el('div', 'll-dock-group');
+    const back = el('a', 'll-dock-btn', '← Gallery');
+    back.href = '/';
+    navGrp.appendChild(back);
+    const learnerLink = el('a', 'll-dock-btn', 'Switch to Learner Portal');
+    learnerLink.href = `/?lab=${encodeURIComponent(adminSpecPath)}`;
+    navGrp.appendChild(learnerLink);
+    dock.appendChild(navGrp);
+    dockMount.replaceChildren(dock);
+
+    const adminScript = document.createElement('script');
+    adminScript.src = '/looklab-admin-preview-runtime.bundle.js';
+    document.body.appendChild(adminScript);
+    return;
+  }
 
   if (!labPath) {
     const labsResp = await fetch('/api/labs').then((r) => r.json()).catch(() => ({ labs: [] }));
@@ -58,9 +193,20 @@
             `${item.portalSubtitle || item.orgName} — Model: ${item.modelName}/${item.exploreName}`
           )
         );
+        const btnRow = el('div', 'll-card-actions');
+        btnRow.style.display = 'flex';
+        btnRow.style.flexWrap = 'wrap';
+        btnRow.style.gap = '8px';
         const btn = el('a', 'll-card-btn', 'Launch Local Preview');
         btn.href = `/?lab=${encodeURIComponent(item.specPath)}`;
-        card.appendChild(btn);
+        btnRow.appendChild(btn);
+        const adminBtn = el('a', 'll-card-btn', 'Preview Admin Console');
+        adminBtn.style.background = '#f8fafc';
+        adminBtn.style.color = '#334155';
+        adminBtn.style.border = '1px solid #cbd5e1';
+        adminBtn.href = `/?admin=${encodeURIComponent(item.specPath)}`;
+        btnRow.appendChild(adminBtn);
+        card.appendChild(btnRow);
         grid.appendChild(card);
       }
     }

@@ -178,26 +178,33 @@
               "title": "Hands-On Walkthrough — Curated Boards, Linked Filters, Dashboard Agents & Private Alerts",
               "items": [
                 {
-                  "lead": "Tour the Curated Team Board",
-                  "detail": "Open Operations & Commercial Hub (/boards/101) to see a single Board curating a certified Dashboard, a saved Look, a self-service Explore link, and a Reference AI Agent, then open TheLook Operations & Merchandising Pulse (/dashboards/201).",
+                  "lead": "Open the Curated Team Board & Certified Dashboard",
+                  "detail": "Open **Operations & Commercial Hub** (`/boards/101`) to see how one Looker Board curates a Dashboard, a Saved Look, an Explore link, and a Reference AI Agent, then open **TheLook Operations & Merchandising Pulse** (`/dashboards/201`).",
                   "links": [
                     { "label": "Open Curated Board (#101)", "href": "/boards/101" },
                     { "label": "Open Pulse Dashboard (#201)", "href": "/dashboards/201" }
                   ]
                 },
                 {
-                  "lead": "Test Cascading Linked Filters (Country -> State & Department -> Category)",
-                  "detail": "Select Australia in the Country filter, then reopen State (Linked to Country) to observe Looker narrowing choices to only the 8 Australian states and territories."
+                  "lead": "Test Cascading Linked Filters",
+                  "detail": "Select **Australia** in the **Country** filter, then reopen **State (Linked to Country)**.",
+                  "expectedOutcome": "Looker narrows the State list to only the 8 Australian states and territories."
                 },
                 {
                   "lead": "Ask Beyond the Dashboard With the Dashboard Agent",
-                  "detail": "Click the Gemini sparkle icon (Chat with this dashboard) in the top-right dashboard toolbar and ask about Distribution Centers and Customer Gender—attributes not displayed on the visible tiles.",
+                  "detail": "Click the **Chat with this dashboard** Gemini sparkle icon in the top-right dashboard toolbar and ask about fields not shown on visible tiles:",
                   "code": "Which distribution centers have the longest average shipping time and highest item return rate, and how do sales split by customer gender?",
-                  "codeLanguage": "text"
+                  "codeLanguage": "text",
+                  "expectedOutcome": "The Dashboard Agent inherits your active filters and queries the governed Explore directly."
                 },
                 {
-                  "lead": "Configure a Private Threshold Alert OR Scheduled Delivery",
-                  "detail": "Hover over the Item Return Rate KPI card, click the Bell icon (Alerts), switch Permissions to Private: Only you, and click Save Alert—or open the dashboard three-dot menu -> Schedule delivery."
+                  "lead": "Create a Private Threshold Alert (or Scheduled Delivery)",
+                  "detail": "Hover over the **Item Return Rate** KPI card, click the **Bell** icon (**Alerts**), configure the fields below, and click **Save Alert**:",
+                  "fields": [
+                    { "label": "Condition", "value": "Is greater than `0.08` (8%)" },
+                    { "label": "Permissions", "value": "**Private: Only you**" }
+                  ],
+                  "expectedOutcome": "Click **Check My Progress** below to verify your personal alert or schedule."
                 }
               ]
             }
@@ -384,7 +391,8 @@
                 },
                 {
                   "lead": "Start a New Conversation & Audit Show Thinking",
-                  "detail": "Click + New conversation at the top of your Agent page, submit an analytical question plus a follow-up, and inspect Show thinking."
+                  "detail": "Click **+ New conversation** at the top of your Agent page, submit an analytical question plus a follow-up, and inspect **Show thinking**.",
+                  "expectedOutcome": "Click **Check My Progress** below to reach 100/100 on the core track!"
                 }
               ]
             }
@@ -405,6 +413,52 @@
                 "minGoldenQueries": 1,
                 "minGoldenQueryFields": 2,
                 "minConversationMessages": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "consumers_stretch_viz",
+          "labId": "consumers",
+          "numberLabel": "Stretch 1",
+          "title": "Optional Stretch: Visualization Assistant & Custom Formatting Polish",
+          "durationLabel": "8 mins",
+          "points": 0,
+          "tier": "stretch",
+          "objective": "Finished the 100-point core track early? Re-open your Part 2 Explore Look, hide noisy helper columns, use **Visualization Assistant** to apply natural-language styling overrides, and save your polished chart.",
+          "blocks": [
+            {
+              "kind": "steps",
+              "title": "Polish Your Explore Visualization With Gemini",
+              "items": [
+                {
+                  "lead": "Hide Clashing Measure Scales",
+                  "detail": "Open your saved Look from **Personal Folder (`#{{personalFolderId}}`)**, click **Explore from here**, and on raw dollar/count columns click `⋮` > **Hide field from visualization** so only your percentage calculation plots cleanly."
+                },
+                {
+                  "lead": "Apply a Natural-Language Override in Visualization Assistant",
+                  "detail": "Open **Configure** > **Style** > **Visualization Assistant**, try the prompt below, click **Apply**, and save your updated Look:",
+                  "code": "Place the chart legend to the left, round the bar corners, and make the axis titles bold.",
+                  "codeLanguage": "text",
+                  "expectedOutcome": "Your Look updates with rounded bars and left-aligned legend without leaving the governed Explore."
+                }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Stretch Badge 1: Verify Polished Pivoted Look With Custom Calculation",
+            "hint": "Verifies your updated Look in Personal Folder #{{personalFolderId}} retains its Pivot and Table Calculation.",
+            "passSummary": "Stretch Badge 1 earned! Your polished Explore Look is verified.",
+            "failSummary": "Save your updated pivoted Look with a Table Calculation in Personal Folder #{{personalFolderId}}, then re-check.",
+            "workspace": "preserve",
+            "checks": [
+              {
+                "type": "personal_look",
+                "model": "ecommerce_lab",
+                "explore": "order_items",
+                "exploreLabel": "(1) Orders, Items and Users",
+                "minPivots": 1,
+                "requireDynamicFields": true
               }
             ]
           }
@@ -448,25 +502,50 @@
             {
               "kind": "steps",
               "mode": "web_ide",
-              "title": "Step 1.1 (Looker Web IDE) — Turn Development Mode ON, Branch From master & Inspect Explore",
+              "title": "Step 1.1 (Looker Web IDE) — Enable Dev Mode, Create Developer Copy & Add Separate Guardrail Snippets",
               "items": [
                 {
-                  "lead": "Turn Development Mode ON & Create Branch From master",
-                  "detail": "In Looker Main menu, toggle Development mode ON (blue banner appears). Open ecommerce_lab -> Git Actions -> View branches -> New Branch -> set Create From to master (Production) and name your branch lab/{{userAlias}}.",
+                  "lead": "Turn Development Mode ON",
+                  "detail": "Click Looker's top-left **Main menu (`☰`)** and toggle **Development mode** ON.",
+                  "expectedOutcome": "The blue **You are in Development mode.** banner appears across the top of Looker."
+                },
+                {
+                  "lead": "Click Create Developer Copy in the LookML IDE",
+                  "detail": "Open the `ecommerce_lab` LookML project and click **Create Developer Copy** to initialize your isolated Git clone and auto-created `dev-*` personal branch.",
+                  "substeps": [
+                    "For fast 45-minute labs, you can work directly on your auto-created `dev-*` personal branch.",
+                    "Optional named branch: open **Git Actions** (left icon rail) > click the **Git branch dropdown** next to your current branch name > select **New Branch** > choose `master` under **Create From** > name it `lab/{{userAlias}}` > click **Create**."
+                  ],
                   "links": [
                     { "label": "Open Looker IDE (ecommerce_lab)", "href": "/projects/ecommerce_lab" }
                   ],
-                  "code": "lab/{{userAlias}}",
-                  "codeLanguage": "text"
+                  "expectedOutcome": "LookML files unlock for editing and **Validate LookML** returns **0 errors**."
                 },
                 {
                   "lead": "Inspect Baseline Explore Filter Bar",
-                  "detail": "Open (1) Orders, Items and Users in Dev Mode and note the empty Filter Bar scans all historical partitions before adding conditionally_filter.",
+                  "detail": "Open **(1) Orders, Items and Users** in Dev Mode and inspect the top **Filters** bar.",
                   "links": [
                     { "label": "Open Explore: Orders, Items and Users", "href": "/explore/ecommerce_lab/order_items" }
-                  ]
+                  ],
+                  "expectedOutcome": "No default date filter is applied yet — queries scan all historical partitions until we add `conditionally_filter`."
                 }
               ]
+            },
+            {
+              "kind": "code",
+              "mode": "web_ide",
+              "title": "Snippet 1A — Paste ABOVE explore: order_items in models/ecommerce_lab.model.lkml",
+              "language": "lookml",
+              "copyLabel": "Copy Datagroup Block",
+              "code": "datagroup: orders_daily_etl {\n  sql_trigger: SELECT CURRENT_DATE() ;;\n  max_cache_age: \"24 hours\"\n  description: \"Refreshes cache and rollups once per UTC day.\"\n}"
+            },
+            {
+              "kind": "code",
+              "mode": "web_ide",
+              "title": "Snippet 1B — Paste INSIDE explore: order_items { ... } in models/ecommerce_lab.model.lkml",
+              "language": "lookml",
+              "copyLabel": "Copy Explore Guardrails",
+              "code": "  persist_with: orders_daily_etl\n\n  conditionally_filter: {\n    filters: [order_items.created_date: \"90 days\"]\n    unless: [order_items.order_id, users.id, products.department]\n  }"
             },
             {
               "kind": "steps",
@@ -795,6 +874,69 @@
                   }
                 ],
                 "passDetail": "Verified all 4 SLA buckets: Fast (< 3 days), Standard (3-5 days), Delayed (> 5 days), and In Progress / Unfulfilled."
+              }
+            ]
+          }
+        },
+        {
+          "id": "modelers_stretch_agg_net",
+          "labId": "modelers",
+          "numberLabel": "Stretch 1",
+          "title": "Optional Stretch: Extend Aggregate Awareness to Net Realized Revenue",
+          "durationLabel": "10 mins",
+          "points": 0,
+          "tier": "stretch",
+          "supportsWorkflowToggle": true,
+          "objective": "Add `order_items.net_revenue` and `order_items.net_gross_margin` into `category_status_rollup` so even realized net profitability scorecards execute off the compact ~130-row BigQuery scratch table.",
+          "blocks": [
+            {
+              "kind": "steps",
+              "title": "Add Net Financial Measures to Your Aggregate Table & Confirm Dry-Run Savings",
+              "items": [
+                {
+                  "lead": "Extend category_status_rollup Measures",
+                  "detail": "In `models/ecommerce_lab.model.lkml`, add `order_items.net_revenue` and `order_items.net_gross_margin` to the `measures:` list inside `aggregate_table: category_status_rollup`, then click **Save Changes** and **Validate LookML**."
+                },
+                {
+                  "lead": "Inspect Rewritten SQL & BigQuery Dry-Run Estimate",
+                  "detail": "In Explore, query **Products > Category**, **Net Revenue**, and **Net Gross Margin** (filter **Products > Department = Women, Men** and remove **Created Date**), then click **Performance details** (gauge icon) before running.",
+                  "expectedOutcome": "Looker rewrites `FROM` to `looker_scratch.*_category_status_rollup`, reducing scanned bytes from MBs to KBs."
+                }
+              ]
+            }
+          ],
+          "checkpoint": {
+            "title": "Stretch Badge 1: Verify Net Revenue Query Hits Aggregate Table",
+            "hint": "Compiles a Dev Mode Net Revenue category query to confirm Looker activates `category_status_rollup`.",
+            "passSummary": "Stretch Badge 1 earned! Net Revenue & Net Margin now accelerate off `category_status_rollup`.",
+            "failSummary": "Add `order_items.net_revenue` and `order_items.net_gross_margin` to `category_status_rollup` in `models/ecommerce_lab.model.lkml`, save, and re-check.",
+            "workspace": "dev",
+            "checks": [
+              {
+                "type": "lookml_validate",
+                "projectId": "ecommerce_lab"
+              },
+              {
+                "type": "sql_pattern_check",
+                "id": "aggregate_table_net_hit",
+                "label": "Net Revenue category query hits category_status_rollup",
+                "requiresCleanValidation": true,
+                "query": {
+                  "model": "ecommerce_lab",
+                  "view": "order_items",
+                  "fields": [
+                    "products.category",
+                    "order_items.net_revenue",
+                    "order_items.net_gross_margin"
+                  ],
+                  "filters": { "products.department": "Women,Men" },
+                  "sorts": ["order_items.net_revenue desc"],
+                  "limit": "5"
+                },
+                "fromTableRegex": "FROM\\s+[`\"]?[^`\"\\s]*category_status_rollup",
+                "mustMatch": ["(looker_scratch|category_status_rollup)"],
+                "diagnosticCommentPrefix": "-- Did not use",
+                "passDetail": "Verified! Net Revenue category query rewrote FROM to category_status_rollup."
               }
             ]
           }
