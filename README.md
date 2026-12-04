@@ -1,14 +1,21 @@
-# LookLab
+<h1>
+  <img src="assets/logo.svg" alt="Look Lab logo" width="38" height="38" align="absmiddle" />
+  &nbsp;Look Lab
+</h1>
 
 **Self-service hands-on Looker labs, local preview workbench, and multi-harness AI agent plugin.**
 
-LookLab lets customer BI Centers of Excellence (CoEs), Looker Partners, and trainers design, locally preview, verify, and deploy interactive **Looker Extension Framework Lab Portals** with live Looker 4.0 API checkpoints—either on **live customer Looker models (Mode A)** or **turnkey sandbox workshops (Mode B)**.
+Look Lab lets customer BI Centers of Excellence (CoEs), Looker Partners, and trainers design, locally preview, verify, and deploy interactive **Looker Extension Framework Lab Portals** with live Looker 4.0 API checkpoints—either on **live customer Looker models (Mode A)** or **turnkey sandbox workshops (Mode B)**.
 
-![LookLab Interactive Lab Portal Overview showing learner progress, Dev Mode branch status, personal sandbox folder, and workshop tracks](docs/images/looklab-overview.png)
+![Look Lab Interactive Lab Portal Overview showing learner progress, Dev Mode branch status, personal sandbox folder, and workshop tracks](docs/images/looklab-overview.png)
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  Author["BI CoE / Partner / Trainer"] -->|"Prompts in AI Harness"| Plugin["LookLab Plugin\n(AGENT.md + 8 Skills + Recipes)"]
+  Author["BI CoE / Partner / Trainer"] -->|"Prompts in AI Harness"| Plugin["Look Lab Plugin\n(AGENT.md + 8 Skills + Recipes)"]
   Plugin -->|"Single Unified Auth & API 4.0\n(looker-cli OAuth / Node PKCE / API3)"| LookerAPI["Looker API 4.0\n(100% Coverage · Zero MCP Divide)"]
   Plugin -->|"Generates lab-spec.json"| LabDir["labs/<lab-name>/"]
   LabDir -->|"esbuild IIFE + sync-manifest"| Core["lab-companion-core\n(Role-Aware React 18 Engine)"]
@@ -36,13 +43,13 @@ All screenshots below are captured from the included reference workshop ([exampl
 
 Each module combines structured walkthrough steps, expected-outcome callouts, inline architecture diagrams, live score/stretch-badge tracking, and automated Looker API 4.0 self-checking checkpoints:
 
-![LookLab Data Modelers module showing inline LookML lifecycle concept visual, guided walkthrough steps, and sidebar progress tracking](docs/images/looklab-module-modelers.png)
+![Look Lab Data Modelers module showing inline LookML lifecycle concept visual, guided walkthrough steps, and sidebar progress tracking](docs/images/looklab-module-modelers.png)
 
 ### Optional Admin Console (Isolated Project)
 
-When opted in, LookLab also generates a standalone admin-only Looker Extension (`<project>_admin::lab_admin`) to monitor cohort activation, Dev Mode branch adoption, and checkpoint completion funnels:
+When opted in, Look Lab also generates a standalone admin-only Looker Extension (`<project>_admin::lab_admin`) to monitor cohort activation, Dev Mode branch adoption, and checkpoint completion funnels:
 
-![LookLab Admin Console showing cohort filters, activation KPIs, and live checkpoint completion funnels](docs/images/looklab-admin-console.png)
+![Look Lab Admin Console showing cohort filters, activation KPIs, and live checkpoint completion funnels](docs/images/looklab-admin-console.png)
 
 ---
 
@@ -59,7 +66,7 @@ npm --prefix templates/lab-companion-core install
 
 ### 2. Authenticate With Looker (Single Unified API 4.0 System)
 
-LookLab intentionally uses **Looker API 4.0 directly** rather than splitting authoring across Managed MCP and separate admin scripts—giving **100% endpoint coverage** (models, explores, queries, `run_dashboard`, `/boards/search`, LookML validation, `deploy_ref_to_production`, Groups/Roles/`landing_page`, CA Agents, and `can_manage_api3_creds`) through a single auth layer (`scripts/lib/looker-client.mjs`).
+Look Lab intentionally uses **Looker API 4.0 directly** rather than splitting authoring across Managed MCP and separate admin scripts—giving **100% endpoint coverage** (models, explores, queries, `run_dashboard`, `/boards/search`, LookML validation, `deploy_ref_to_production`, Groups/Roles/`landing_page`, CA Agents, and `can_manage_api3_creds`) through a single auth layer (`scripts/lib/looker-client.mjs`).
 
 Choose one of three supported authentication modes:
 
@@ -72,7 +79,7 @@ looker-cli profile add my-looker --host your-instance.looker.com --port 443
 looker-cli profile use my-looker
 looker-cli session login --oauth
 
-# 2. Point this LookLab workspace at that profile
+# 2. Point this Look Lab workspace at that profile
 cat > lab-studio-config.json <<'EOF'
 {
   "authMode": "looker-cli",
@@ -93,13 +100,13 @@ Use this if corporate policy restricts installing the `looker-cli` Go binary or 
    {
      "client_guid": "looklab-workbench",
      "redirect_uri": "http://127.0.0.1:8780/callback",
-     "display_name": "LookLab Workbench",
-     "description": "Local LookLab preview and authoring OAuth client",
+     "display_name": "Look Lab Workbench",
+     "description": "Local Look Lab preview and authoring OAuth client",
      "enabled": true
    }
    ```
-   *(No Looker CORS allowlist configuration is required—LookLab proxies all API calls server-side via `127.0.0.1:8780/api/looker-proxy`.)*
-2. Authenticate via LookLab's built-in PKCE `S256` flow (supports both automatic local callback and SSH/remote redirected-URL paste):
+   *(No Looker CORS allowlist configuration is required—Look Lab proxies all API calls server-side via `127.0.0.1:8780/api/looker-proxy`.)*
+2. Authenticate via Look Lab's built-in PKCE `S256` flow (supports both automatic local callback and SSH/remote redirected-URL paste):
    ```bash
    node scripts/auth-login.mjs \
      --url https://your-instance.looker.com \
@@ -180,7 +187,7 @@ node scripts/provision-looker.mjs api-keys disable --group-id <GROUP_ID>
 
 ---
 
-### 6. Install LookLab as an AI Agent Plugin (7 Harnesses)
+### 6. Install Look Lab as an AI Agent Plugin (7 Harnesses)
 
 ```bash
 # Build all 7 harness bundles under dist/<harness>/looklab/ (pure POSIX sh/awk)
