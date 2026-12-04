@@ -14,6 +14,86 @@ const runtimeBundlePath = path.resolve(__dirname, 'looklab-preview-runtime.bundl
 const adminRuntimeBundlePath = path.resolve(__dirname, 'looklab-admin-preview-runtime.bundle.js');
 
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB limit on proxy POST bodies
+const DEMO_MODE = process.env.LOOKLAB_DEMO_MODE === '1' || process.env.LOOKLAB_DEMO_MODE === 'true';
+
+const demoArtifacts = new Map();
+function getDemoProgressPayload() {
+  const now = Date.now();
+  return {
+    userId: '1001',
+    preferredWorkflowMode: 'web_ide',
+    rolePreview: 'auto',
+    firstOpenedAt: new Date(now - 75 * 60000).toISOString(),
+    lastSeenAt: new Date(now - 2 * 60000).toISOString(),
+    updatedAt: new Date(now - 2 * 60000).toISOString(),
+    completedTasks: {
+      consumers_1a: { passedAt: new Date(now - 62 * 60000).toISOString(), summary: 'Verified personal alert' },
+      consumers_1b: { passedAt: new Date(now - 51 * 60000).toISOString(), summary: 'Verified personal board' },
+      consumers_2: { passedAt: new Date(now - 39 * 60000).toISOString(), summary: 'Verified Explore Look' },
+      consumers_3: { passedAt: new Date(now - 27 * 60000).toISOString(), summary: 'Verified personal dashboard' },
+      consumers_4: { passedAt: new Date(now - 16 * 60000).toISOString(), summary: 'Verified Data Agent' },
+      consumers_stretch_viz: { passedAt: new Date(now - 11 * 60000).toISOString(), summary: 'Stretch badge earned' },
+      modelers_task1: { passedAt: new Date(now - 4 * 60000).toISOString(), summary: 'Verified LookML branch & aggregate table' },
+    },
+  };
+}
+
+function handleDemoLookerProxy(apiMethod, apiPath, queryParams, body) {
+  if (apiPath === '/user') {
+    return {
+      id: '1001',
+      display_name: 'Alex Rivera',
+      first_name: 'Alex',
+      last_name: 'Rivera',
+      personal_folder_id: '1042',
+      can_manage_api3_creds: true,
+    };
+  }
+  if (apiPath === '/session') {
+    return { workspace_id: 'dev', can: { update: true, view: true } };
+  }
+  if (apiPath.includes('/explores/')) {
+    return { can_develop: true, can_see_lookml: true };
+  }
+  if (apiPath.includes('/git_branch')) {
+    return { name: 'lab/alex_rivera', ref: 'HEAD', is_local: true, ahead_count: 1, behind_count: 0 };
+  }
+  if (apiMethod === 'GET' && apiPath.startsWith('/artifact/')) {
+    const key = String(queryParams?.key || 'user_1001');
+    const saved = demoArtifacts.get(`${apiPath}:${key}`);
+    return [
+      {
+        key,
+        value: JSON.stringify(saved || getDemoProgressPayload()),
+        version: 1,
+      },
+    ];
+  }
+  if (apiMethod === 'PUT' && apiPath.startsWith('/artifacts/')) {
+    const items = Array.isArray(body) ? body : [];
+    const ns = apiPath.replace(/^\/artifacts\//, '');
+    for (const item of items) {
+      if (item && typeof item.key === 'string' && typeof item.value === 'string') {
+        try {
+          demoArtifacts.set(`/artifact/${ns}:${item.key}`, JSON.parse(item.value));
+        } catch {
+          // ignore malformed payload
+        }
+      }
+    }
+    return { ok: true };
+  }
+  if (apiMethod === 'POST' && apiPath === '/queries/run/json') {
+    return [
+      { 'order_items.status': 'Complete', 'order_items.total_sale_price': 4120540 },
+      { 'order_items.status': 'Shipped', 'order_items.total_sale_price': 2480190 },
+      { 'order_items.status': 'Processing', 'order_items.total_sale_price': 1320450 },
+      { 'order_items.status': 'Cancelled', 'order_items.total_sale_price': 1685220 },
+      { 'order_items.status': 'Returned', 'order_items.total_sale_price': 1114890 },
+    ];
+  }
+  return {};
+}
 
 function ensurePreviewRuntimeBuilt() {
   if (fs.existsSync(runtimeBundlePath)) return;
@@ -191,6 +271,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (method === 'GET' && pathname === '/api/status') {
+      if (DEMO_MODE) {
+        sendJson(res, 200, {
+          ok: true,
+          status: {
+            authenticated: false,
+            authMode: 'demo',
+            displayName: 'Alex Rivera',
+            lookerBaseUrl: 'https://looker.example.com',
+          },
+        });
+        return;
+      }
       const status = await lookerClient.getStatus();
       sendJson(res, 200, { ok: true, status });
       return;
@@ -208,6 +300,15 @@ const server = http.createServer(async (req, res) => {
       const apiPath = String(payload.path || '');
       const queryParams = payload.queryParams && typeof payload.queryParams === 'object' ? payload.queryParams : undefined;
       const body = payload.body;
+
+      if (DEMO_MODE) {
+        sendJson(res, 200, {
+          ok: true,
+          status: 200,
+          body: handleDemoLookerProxy(apiMethod, apiPath, queryParams, body),
+        });
+        return;
+      }
 
       // In offline/unauthenticated preview, return a clean mock learner profile on /user and /session so UI renders
       try {

@@ -15,7 +15,14 @@ export const DEFAULT_CONSUMER_PERMISSIONS = [
   'see_looks',
   'see_user_dashboards',
   'explore',
+  'create_table_calculations',
+  'create_custom_fields',
+  'can_override_vis_config',
+  'see_sql',
+  'see_drill_overlay',
+  'clear_cache_refresh',
   'save_content',
+  'save_looks',
   'save_dashboards',
   'save_agents',
   'gemini_in_looker',
@@ -24,6 +31,7 @@ export const DEFAULT_CONSUMER_PERMISSIONS = [
   'download_with_limit',
   'schedule_look_emails',
   'create_alerts',
+  'follow_alerts',
 ];
 
 export const DEFAULT_DEVELOPER_PERMISSIONS = [
@@ -32,6 +40,7 @@ export const DEFAULT_DEVELOPER_PERMISSIONS = [
   'see_lookml',
   'use_sql_runner',
   'see_pdts',
+  'see_datagroups',
 ];
 
 export function validateProvisionManifest(manifest) {
@@ -113,7 +122,7 @@ export function generateAdminRunbook(manifest) {
           '',
           'If participants run the Governed Data Apps bonus lab on a restricted instance:',
           '```bash',
-          '# Pre-workshop: allow learner group to self-create API3 keys at /account -> Manage API Keys',
+          '# Pre-workshop: allow learner group to self-create API3 keys at /account -> Authentication -> API Keys -> Manage',
           'node scripts/provision-looker.mjs api-keys enable --group-id <GROUP_ID>',
           '',
           '# Post-workshop: disable & auto-revoke all learner API3 keys',
@@ -161,12 +170,31 @@ async function runPlanOrApply(manifest, apply) {
     }
 
     let pset = (permSets ?? []).find((p) => p.name === c.permissionSetName);
-    console.log(`${pset ? '[KEEP]' : '[CREATE]'} Permission Set "${c.permissionSetName}" (${perms.length} perms; admin_agents & deploy excluded)`);
-    if (apply && !pset) {
-      pset = await client.request('POST', '/permission_sets', undefined, {
-        name: c.permissionSetName,
-        permissions: perms,
-      });
+    const existingPerms = Array.isArray(pset?.permissions) ? pset.permissions : [];
+    const missingPerms = pset ? perms.filter((p) => !existingPerms.includes(p)) : [];
+    if (!pset) {
+      console.log(`[CREATE] Permission Set "${c.permissionSetName}" (${perms.length} perms; admin_agents & deploy excluded)`);
+      if (apply) {
+        pset = await client.request('POST', '/permission_sets', undefined, {
+          name: c.permissionSetName,
+          permissions: perms,
+        });
+      }
+    } else if (missingPerms.length > 0) {
+      console.log(
+        `[UPDATE] Permission Set "${c.permissionSetName}" (+${missingPerms.length} missing perm(s): ${missingPerms.join(', ')})`
+      );
+      if (apply) {
+        const mergedPerms = Array.from(new Set([...existingPerms, ...missingPerms])).filter(
+          (p) => !FORBIDDEN_LEARNER_PERMS.includes(p)
+        );
+        pset = await client.request('PATCH', `/permission_sets/${pset.id}`, undefined, {
+          name: pset.name,
+          permissions: mergedPerms,
+        });
+      }
+    } else {
+      console.log(`[KEEP] Permission Set "${c.permissionSetName}" (${existingPerms.length} perms; admin_agents & deploy excluded)`);
     }
 
     let role = (roles ?? []).find((r) => r.name === c.roleName);

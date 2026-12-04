@@ -12,7 +12,13 @@ import {
   renderAdminManifestLkml,
   renderAdminModelLkml,
 } from '../provision-admin-console.mjs';
-import { generateAdminRunbook, runDeploy, validateProvisionManifest } from '../provision-looker.mjs';
+import {
+  DEFAULT_CONSUMER_PERMISSIONS,
+  DEFAULT_DEVELOPER_PERMISSIONS,
+  generateAdminRunbook,
+  runDeploy,
+  validateProvisionManifest,
+} from '../provision-looker.mjs';
 import { collectExternalOrigins, deriveCoreApiMethods, renderManifestLkml } from '../sync-manifest.mjs';
 import { validateSpecStatic } from '../verify-lab.mjs';
 
@@ -162,6 +168,25 @@ test('provision-looker rejects admin_agents/deploy and generates clean two-cohor
   assert.match(runbook, /LookLab Workshop Developers/);
   assert.match(runbook, /Do \*\*NOT\*\* grant `admin_agents`/);
   assert.match(runbook, /\/extensions\/ecommerce_lab::lab_companion/);
+  assert.match(runbook, /`can_override_vis_config`/);
+
+  for (const reqPerm of [
+    'can_override_vis_config',
+    'create_table_calculations',
+    'create_custom_fields',
+    'see_sql',
+    'save_looks',
+    'see_drill_overlay',
+    'follow_alerts',
+    'clear_cache_refresh',
+  ]) {
+    assert.ok(DEFAULT_CONSUMER_PERMISSIONS.includes(reqPerm), `Expected Consumer default permission ${reqPerm}`);
+    assert.ok(DEFAULT_DEVELOPER_PERMISSIONS.includes(reqPerm), `Expected Developer default permission ${reqPerm}`);
+  }
+  assert.ok(DEFAULT_DEVELOPER_PERMISSIONS.includes('see_datagroups'));
+  assert.ok(!DEFAULT_CONSUMER_PERMISSIONS.includes('develop'));
+  assert.ok(!DEFAULT_DEVELOPER_PERMISSIONS.includes('admin_agents'));
+  assert.ok(!DEFAULT_DEVELOPER_PERMISSIONS.includes('deploy'));
 });
 
 test('build-adapters emits valid native plugin with version, logo, and frontmatter rules', () => {

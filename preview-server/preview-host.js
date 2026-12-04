@@ -7,6 +7,7 @@
   const params = new URLSearchParams(window.location.search);
   const labPath = params.get('lab');
   const adminSpecPath = params.get('admin');
+  const hideDock = params.get('dock') === '0';
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -135,16 +136,18 @@
       },
     };
 
-    const dock = el('div', 'll-dock');
-    const navGrp = el('div', 'll-dock-group');
-    const back = el('a', 'll-dock-btn', '← Gallery');
-    back.href = '/';
-    navGrp.appendChild(back);
-    const learnerLink = el('a', 'll-dock-btn', 'Switch to Learner Portal');
-    learnerLink.href = `/?lab=${encodeURIComponent(adminSpecPath)}`;
-    navGrp.appendChild(learnerLink);
-    dock.appendChild(navGrp);
-    dockMount.replaceChildren(dock);
+    if (!hideDock) {
+      const dock = el('div', 'll-dock');
+      const navGrp = el('div', 'll-dock-group');
+      const back = el('a', 'll-dock-btn', '← Gallery');
+      back.href = '/';
+      navGrp.appendChild(back);
+      const learnerLink = el('a', 'll-dock-btn', 'Switch to Learner Portal');
+      learnerLink.href = `/?lab=${encodeURIComponent(adminSpecPath)}`;
+      navGrp.appendChild(learnerLink);
+      dock.appendChild(navGrp);
+      dockMount.replaceChildren(dock);
+    }
 
     const adminScript = document.createElement('script');
     adminScript.src = '/looklab-admin-preview-runtime.bundle.js';
@@ -365,7 +368,9 @@
     dockMount.replaceChildren(dock);
   }
 
-  buildDock();
+  if (!hideDock) {
+    buildDock();
+  }
 
   const runtimeScript = document.createElement('script');
   runtimeScript.src = '/looklab-preview-runtime.bundle.js';

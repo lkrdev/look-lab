@@ -13,9 +13,10 @@ When running mixed Business Consumer + Developer workshops on a shared Looker in
 
 | Cohort | Permission Set Highlights | Mandatory Exclusions |
 | :--- | :--- | :--- |
-| **Consumers (`requiresDeveloper: false`)** | `access_data`, `see_lookml_dashboards`, `see_looks`, `explore`, `save_content`, `save_dashboards`, `save_agents`, `gemini_in_looker`, `chat_with_agent`, `chat_with_explore`, `download_with_limit` | **Exclude** `develop`, `see_lookml`, `admin_agents`, `deploy` |
-| **Developers (`requiresDeveloper: true`)** | All Consumer permissions + `develop`, `see_lookml`, `use_sql_runner`, `see_pdts` | **Exclude** `admin_agents`, `deploy` |
+| **Consumers (`requiresDeveloper: false`)** | `access_data`, `see_lookml_dashboards`, `see_looks`, `see_user_dashboards`, `explore`, `create_table_calculations`, `create_custom_fields`, `can_override_vis_config`, `see_sql`, `see_drill_overlay`, `clear_cache_refresh`, `save_content`, `save_looks`, `save_dashboards`, `save_agents`, `gemini_in_looker`, `chat_with_agent`, `chat_with_explore`, `download_with_limit`, `schedule_look_emails`, `create_alerts`, `follow_alerts` | **Exclude** `develop`, `see_lookml`, `admin_agents`, `deploy` |
+| **Developers (`requiresDeveloper: true`)** | All Consumer permissions + `develop`, `see_lookml`, `use_sql_runner`, `see_pdts`, `see_datagroups` | **Exclude** `admin_agents`, `deploy` |
 
+- **Why `can_override_vis_config` MUST be included**: Gates Looker's Chart Config Editor and **Visualization Assistant** in Explore Next.
 - **Why `admin_agents` MUST be excluded**: Even with Closed System enabled, `admin_agents` bypasses `content_metadata_access` and exposes every agent across the instance.
 - **Why `deploy` MUST be excluded**: Keeps learners safely isolated in personal Development Mode branches without overwriting Production `master`.
 - **Model Set**: Scope strictly to `["<lab_model_name>"]`.

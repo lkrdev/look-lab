@@ -4,6 +4,8 @@
 
 LookLab lets customer BI Centers of Excellence (CoEs), Looker Partners, and trainers design, locally preview, verify, and deploy interactive **Looker Extension Framework Lab Portals** with live Looker 4.0 API checkpoints—either on **live customer Looker models (Mode A)** or **turnkey sandbox workshops (Mode B)**.
 
+![LookLab Interactive Lab Portal Overview showing learner progress, Dev Mode branch status, personal sandbox folder, and workshop tracks](docs/images/looklab-overview.png)
+
 ```mermaid
 flowchart LR
   Author["BI CoE / Partner / Trainer"] -->|"Prompts in AI Harness"| Plugin["LookLab Plugin\n(AGENT.md + 8 Skills + Recipes)"]
@@ -25,6 +27,22 @@ flowchart LR
 - **4-Stage Progressive QA (`scripts/verify-lab.mjs`)**: Compiles the IIFE bundle, enforces pedagogy/route/entitlement/security invariants, dry-runs live starter dashboard tiles for 0 errors, and validates local preview endpoints.
 - **Least-Privilege Manifest Sync & 2-Cohort RBAC Provisioning**: Auto-computes exact `core_api_methods` and `new_window_external_urls` into `manifest.lkml`, and generates idempotent `plan`/`apply`/`deploy`/`api-keys` ops + copy-paste `ADMIN_HANDOFF_RUNBOOK.md` (strictly blocking `admin_agents` and `deploy` on learner roles).
 - **Universal 7-Harness Plugin Distribution**: Ships pure-POSIX adapters (`tools/build-adapters.sh`, `tools/install.sh`) for Antigravity, Claude Code, Gemini CLI, Codex CLI, Cursor, GitHub Copilot, and Windsurf.
+
+## Example Lab UI
+
+All screenshots below are captured from the included reference workshop ([examples/ecommerce-workshop/lab-spec.json](examples/ecommerce-workshop/lab-spec.json)) running in sanitized demo mode (`LOOKLAB_DEMO_MODE=1`).
+
+### Guided Lab Module & Inline Concept Visuals
+
+Each module combines structured walkthrough steps, expected-outcome callouts, inline architecture diagrams, live score/stretch-badge tracking, and automated Looker API 4.0 self-checking checkpoints:
+
+![LookLab Data Modelers module showing inline LookML lifecycle concept visual, guided walkthrough steps, and sidebar progress tracking](docs/images/looklab-module-modelers.png)
+
+### Optional Admin Console (Isolated Project)
+
+When opted in, LookLab also generates a standalone admin-only Looker Extension (`<project>_admin::lab_admin`) to monitor cohort activation, Dev Mode branch adoption, and checkpoint completion funnels:
+
+![LookLab Admin Console showing cohort filters, activation KPIs, and live checkpoint completion funnels](docs/images/looklab-admin-console.png)
 
 ---
 
@@ -114,6 +132,7 @@ Open **`http://127.0.0.1:8780/`** for the Lab Gallery or **`http://127.0.0.1:878
 - **Role Simulator**: `Auto` · `Developer` · `Consumer`
 - **Checkpoint Mode**: `Live API` (proxied via `/api/looker-proxy`) · `Mock Pass` · `Mock Fail`
 - **API Log Drawer**: Inspect every Looker 4.0 endpoint, status code, and latency
+- **Sanitized Demo Mode**: Start with `LOOKLAB_DEMO_MODE=1 node preview-server/serve.mjs` (and append `&dock=0` to hide the floating preview dock) to preview or capture screenshots with a dummy learner profile (`Alex Rivera`, `lab/alex_rivera`, folder `#1042`) without reading personal Looker credentials.
 
 Stop the preview server anytime:
 ```bash
