@@ -193,18 +193,32 @@ async function runPlanOrApply(manifest, apply) {
   }
 }
 
-async function runDeploy(manifest) {
-  const client = new LookerClient({ workspaceRoot: repoRoot });
+export async function runDeploy(manifest, client = new LookerClient({ workspaceRoot: repoRoot })) {
   const branch = manifest.productionBranch || 'master';
-  await client.request('PATCH', '/session', undefined, { workspace_id: 'dev' });
-  await client.request('PATCH', `/projects/${manifest.projectId}`, undefined, {
-    git_production_branch_name: branch,
-    git_release_mgmt_enabled: true,
-    allow_warnings: true,
-    validation_required: true,
-  });
-  await client.request('POST', `/projects/${manifest.projectId}/deploy_ref_to_production`, { branch });
-  console.log(`Deployed ${manifest.projectId} branch "${branch}" to production.`);
+  const prevSession = await client.request('GET', '/session');
+  const prevWorkspace = prevSession?.workspace_id || 'production';
+
+  if (prevWorkspace !== 'dev') {
+    await client.request('PATCH', '/session', undefined, { workspace_id: 'dev' });
+  }
+  try {
+    await client.request('PATCH', `/projects/${manifest.projectId}`, undefined, {
+      git_production_branch_name: branch,
+      git_release_mgmt_enabled: true,
+      allow_warnings: true,
+      validation_required: true,
+    });
+    await client.request('POST', `/projects/${manifest.projectId}/deploy_ref_to_production`, { branch });
+    console.log(`Deployed ${manifest.projectId} branch "${branch}" to production.`);
+  } finally {
+    if (prevWorkspace !== 'dev') {
+      try {
+        await client.request('PATCH', '/session', undefined, { workspace_id: prevWorkspace });
+      } catch (restoreErr) {
+        console.warn(`Warning: failed to restore session workspace to "${prevWorkspace}": ${restoreErr.message}`);
+      }
+    }
+  }
 }
 
 async function runApiKeys(action, groupId) {

@@ -6,7 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseLookerCliConfig, validateApiPath } from '../lib/looker-client.mjs';
 import { buildAuthorizeUrl, createPkcePair, normalizeHttpsBaseUrl } from '../lib/oauth-pkce.mjs';
-import { generateAdminRunbook, validateProvisionManifest } from '../provision-looker.mjs';
+import { generateAdminRunbook, runDeploy, validateProvisionManifest } from '../provision-looker.mjs';
 import { collectExternalOrigins, deriveCoreApiMethods, renderManifestLkml } from '../sync-manifest.mjs';
 import { validateSpecStatic } from '../verify-lab.mjs';
 
@@ -134,4 +134,43 @@ test('build-adapters emits valid native plugin with version, logo, and frontmatt
     const body = fs.readFileSync(path.join(nativeRoot, 'rules', ruleFile), 'utf8');
     assert.match(body, /^---\ntrigger: (always_on|model_decision)\ndescription: ".+"\n---\n/);
   }
+});
+
+test('runDeploy snapshots and restores prior workspace_id on both success and failure', async () => {
+  const calls = [];
+  const okClient = {
+    async request(method, apiPath, query, body) {
+      calls.push({ method, apiPath, query, body });
+      if (method === 'GET' && apiPath === '/session') return { workspace_id: 'production' };
+      return {};
+    },
+  };
+  await runDeploy({ projectId: 'aegis_insurance', productionBranch: 'main' }, okClient);
+  assert.deepEqual(
+    calls.map((c) => `${c.method} ${c.apiPath}${c.body?.workspace_id ? `:${c.body.workspace_id}` : ''}`),
+    [
+      'GET /session',
+      'PATCH /session:dev',
+      'PATCH /projects/aegis_insurance',
+      'POST /projects/aegis_insurance/deploy_ref_to_production',
+      'PATCH /session:production',
+    ]
+  );
+
+  const failCalls = [];
+  const failClient = {
+    async request(method, apiPath, query, body) {
+      failCalls.push({ method, apiPath, query, body });
+      if (method === 'GET' && apiPath === '/session') return { workspace_id: 'production' };
+      if (apiPath.endsWith('/deploy_ref_to_production')) throw new Error('git remote unreachable');
+      return {};
+    },
+  };
+  await assert.rejects(
+    () => runDeploy({ projectId: 'aegis_insurance', productionBranch: 'main' }, failClient),
+    /git remote unreachable/
+  );
+  assert.equal(failCalls.at(-1)?.method, 'PATCH');
+  assert.equal(failCalls.at(-1)?.apiPath, '/session');
+  assert.equal(failCalls.at(-1)?.body?.workspace_id, 'production');
 });
