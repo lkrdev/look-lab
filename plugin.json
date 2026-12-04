@@ -1,4 +1,12 @@
 {
   "name": "looklab",
-  "description": "Build, locally preview, verify, and deploy interactive self-service Looker hands-on labs as Looker Extension Framework portals with live Looker 4.0 API checkpoints, role-gated Consumer and Developer tracks, and automated admin provisioning runbooks."
+  "displayName": "LookLab",
+  "version": "1.0.0",
+  "description": "Build, locally preview, verify, and deploy interactive self-service Looker hands-on labs as Looker Extension Framework portals with live Looker 4.0 API checkpoints, role-gated Consumer and Developer tracks, and automated admin provisioning runbooks.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Build a self-service Looker hands-on lab on my existing Looker project with Consumer and Developer tracks",
+    "Preview my LookLab extension locally and verify all starter dashboard tiles and live checkpoints",
+    "Generate a Looker Admin handoff runbook and two-cohort RBAC provisioning plan for my lab"
+  ]
 }

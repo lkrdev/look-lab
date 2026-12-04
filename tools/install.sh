@@ -57,13 +57,11 @@ if [ "$UNINSTALL" -eq 1 ]; then
   exit 0
 fi
 
-# Ensure adapters are built
-if [ ! -d "$ROOT/dist/native/looklab" ]; then
-  if [ "$DRY_RUN" -eq 1 ]; then
-    printf '[dry-run] sh %s/tools/build-adapters.sh\n' "$ROOT"
-  else
-    sh "$ROOT/tools/build-adapters.sh"
-  fi
+# Always rebuild adapters so installs never copy stale dist/ output
+if [ "$DRY_RUN" -eq 1 ]; then
+  printf '[dry-run] sh %s/tools/build-adapters.sh\n' "$ROOT"
+else
+  sh "$ROOT/tools/build-adapters.sh"
 fi
 
 detect_harnesses() {

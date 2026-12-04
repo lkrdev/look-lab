@@ -63,9 +63,23 @@ for fmt in $FORMATS; do
   case "$fmt" in
     native)
       cp "$ROOT/plugin.json" "$dest/plugin.json"
-      cp "$ROOT/AGENT.md" "$dest/AGENT.md"
+      copydir "$ROOT/assets" "$dest/assets"
       copydir "$ROOT/skills" "$dest/skills"
-      copydir "$ROOT/rules" "$dest/rules"
+      mkdir -p "$dest/rules"
+      {
+        printf -- '---\n'
+        printf 'trigger: model_decision\n'
+        printf 'description: "Mandatory LookLab 6-phase workflow orchestrator, skill routing table, and workspace/credential isolation rules. ALWAYS read before designing, discovering, building, previewing, verifying, or provisioning any Looker hands-on lab."\n'
+        printf -- '---\n\n'
+        cat "$ROOT/AGENT.md"
+      } > "$dest/rules/looklab-orchestrator.md"
+      {
+        printf -- '---\n'
+        printf 'trigger: model_decision\n'
+        printf 'description: "Non-negotiable LookLab pedagogy, role-gating, Looker route, multi-tenant API, and security guardrails. ALWAYS read before authoring lab-spec.json, LookML, verifiers, or provisioning manifests."\n'
+        printf -- '---\n\n'
+        cat "$ROOT/rules/lab-authoring-rules.md"
+      } > "$dest/rules/lab-authoring-rules.md"
       ;;
     claude-code)
       mkdir -p "$dest/.claude-plugin"

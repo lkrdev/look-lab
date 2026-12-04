@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -117,4 +118,20 @@ test('provision-looker rejects admin_agents/deploy and generates clean two-cohor
   assert.match(runbook, /LookLab Workshop Developers/);
   assert.match(runbook, /Do \*\*NOT\*\* grant `admin_agents`/);
   assert.match(runbook, /\/extensions\/ecommerce_lab::lab_companion/);
+});
+
+test('build-adapters emits valid native plugin with version, logo, and frontmatter rules', () => {
+  execFileSync('sh', [path.resolve(repoRoot, 'tools/build-adapters.sh')], { stdio: 'pipe' });
+  const nativeRoot = path.resolve(repoRoot, 'dist/native/looklab');
+  const manifest = JSON.parse(fs.readFileSync(path.join(nativeRoot, 'plugin.json'), 'utf8'));
+  const repoVersion = fs.readFileSync(path.resolve(repoRoot, 'VERSION'), 'utf8').trim();
+  assert.equal(manifest.name, 'looklab');
+  assert.equal(manifest.version, repoVersion);
+  assert.ok(manifest.logo && fs.existsSync(path.join(nativeRoot, manifest.logo)));
+  assert.equal(manifest.suggestedPrompts?.length, 3);
+
+  for (const ruleFile of ['looklab-orchestrator.md', 'lab-authoring-rules.md']) {
+    const body = fs.readFileSync(path.join(nativeRoot, 'rules', ruleFile), 'utf8');
+    assert.match(body, /^---\ntrigger: (always_on|model_decision)\ndescription: ".+"\n---\n/);
+  }
 });
