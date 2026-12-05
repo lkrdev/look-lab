@@ -2242,3 +2242,75 @@ body {
   color: #6b21a8;
   font-weight: 700;
 }
+
+/* Live Telemetry & Benchmark Widgets */
+.ql-live-box {
+  margin: 18px 0 22px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.ql-live-box-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ql-live-box-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ql-live-box-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-blue);
+  background: var(--brand-blue-bg);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.ql-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.ql-metric-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ql-metric-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.ql-metric-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ql-metric-value.danger {
+  color: var(--red-ink);
+}

@@ -533,7 +533,9 @@ export const App: React.FC = () => {
                       <div className="ql-step-fields">
                         {step.fields.map((f, fi) => (
                           <div key={fi} className="ql-step-field-row">
-                            <span className="ql-step-field-label">{interpolate(f.label)}</span>
+                            <span className="ql-step-field-label">
+                              <RichText text={interpolate(f.label)} />
+                            </span>
                             <span className="ql-step-field-val">
                               <RichText text={interpolate(f.value)} />
                             </span>
@@ -598,7 +600,9 @@ export const App: React.FC = () => {
                 <thead>
                   <tr>
                     {block.headers.map((h, i) => (
-                      <th key={i}>{interpolate(h)}</th>
+                      <th key={i}>
+                        <RichText text={interpolate(h)} />
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -606,7 +610,9 @@ export const App: React.FC = () => {
                   {block.rows.map((r, ri) => (
                     <tr key={ri}>
                       {r.map((cell, ci) => (
-                        <td key={ci}>{interpolate(cell)}</td>
+                        <td key={ci}>
+                          <RichText text={interpolate(cell)} />
+                        </td>
                       ))}
                     </tr>
                   ))}
@@ -628,10 +634,10 @@ export const App: React.FC = () => {
             <div key={idx} className="ql-live-box">
               <div className="ql-live-box-header">
                 <div className="ql-live-box-title">
-                  <Sparkles size={15} color="#1a73e8" />
+                  <Sparkles size={15} color="var(--brand-blue)" />
                   <span>{interpolate(widget.title)}</span>
                 </div>
-                <span style={{ fontSize: 11.5, color: '#64748b' }}>Auto-queried live</span>
+                <span className="ql-live-box-tag">Auto-queried live</span>
               </div>
               <div className="ql-metric-grid">
                 <div className="ql-metric-card">

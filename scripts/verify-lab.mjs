@@ -212,6 +212,8 @@ export function validateSpecStatic(spec, options = {}) {
               checkInlineMarkup(sub, sLoc, errors);
             }
             for (const fld of item.fields ?? []) {
+              checkTemplates(fld.label, sLoc, errors);
+              checkInlineMarkup(fld.label, sLoc, errors);
               checkTemplates(fld.value, sLoc, errors);
               checkInlineMarkup(fld.value, sLoc, errors);
             }
