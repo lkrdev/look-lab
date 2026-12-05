@@ -455,6 +455,8 @@ export interface LabProgramSpec {
     exploreName: string;
     applicationName?: string;
     applicationLabel?: string;
+    bundleFile?: string;
+    existingProject?: boolean;
     starterLookmlDashboardId?: string;
     sharedBoardId?: string;
     sharedDashboardId?: string;

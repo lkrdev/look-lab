@@ -27,10 +27,21 @@ Never modify `templates/lab-companion-core/` for a single customer lab.
 
 1. **Sync Least-Privilege `manifest.lkml`** (auto-computes exact `core_api_methods` from active verifier primitives AND exact `new_window_external_urls` from all `external: true` links):
    ```bash
+   # Dedicated project (writes a complete manifest.lkml)
    node scripts/sync-manifest.mjs \
      --spec labs/<lab-name>/lab-spec.json \
      --out labs/<lab-name>/manifest.lkml
+
+   # Existing LookML project (non-destructively upserts ONLY the application: <appName> block)
+   node scripts/sync-manifest.mjs \
+     --spec labs/<lab-name>/lab-spec.json \
+     --merge path/to/existing/manifest.lkml \
+     --out path/to/existing/manifest.lkml
+
+   # Or emit only the application: block snippet for manual PR merge
+   node scripts/sync-manifest.mjs --spec labs/<lab-name>/lab-spec.json --snippet
    ```
+   When `looker.applicationName` is customized (e.g. `claims_onboarding_lab`), `sync-manifest.mjs` automatically uses a collision-free bundle path `extensions/<applicationName>.bundle.js` (or explicit `looker.bundleFile`).
 
 2. **Compile Single-File Classic IIFE Bundle** (base64-encodes checkpoint specs at build time):
    ```bash
@@ -38,6 +49,7 @@ Never modify `templates/lab-companion-core/` for a single customer lab.
    LAB_BUNDLE_OUT="$(pwd)/labs/<lab-name>/dist/lab_companion.bundle.js" \
    npm --prefix templates/lab-companion-core run build
    ```
+   *(If registering into an existing project with a custom `applicationName`, match `LAB_BUNDLE_OUT` to `extensions/<applicationName>.bundle.js`.)*
    Optional: pass `LAB_CUSTOM_VERIFIERS="$(pwd)/labs/<lab-name>/customVerifiers.ts"` if the lab registers custom verifiers.
 
 3. **Run 4-Stage Progressive QA (`verify-lab.mjs`)**:

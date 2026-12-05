@@ -19,11 +19,16 @@ LookLab turns a customer's live Looker models (Mode A) or a turnkey sandbox data
 
 ### Phase 1 — Pre-Flight & Intake (`lab-curriculum-architect`)
 1. Run `node scripts/bootstrap.mjs --check` to verify Node 20+, auth status (`looker-cli` / Node PKCE / API3), and caller privileges (Admin vs. Developer).
-2. Interview the author (or extract from their brief):
+2. Interview the author (or extract from their brief) and **adapt the curriculum, project placement, and RBAC topology to what the lab admin actually asks for** — never force a cookie-cutter template when the prompt specifies custom goals, personas, explores, or constraints:
    - **Mode**: Mode A (existing customer Looker Explores/Dashboards) vs. Mode B (turnkey sandbox with baseline LookML + invariant tests).
-   - **Tracks & Role-Gating**: Data Consumers & Explorers (`requiresDeveloper: false`), Data Modelers (`requiresDeveloper: true`), optional Bonus Challenge labs (e.g., Governed Data Apps — open to business users by default with `consumer*` copy overrides).
-   - **Time Budget, Early Wins & Stretch Challenges**: Scope each lab's Core `100/100` track to **30–35 mins** inside a 45-min slot (with a <5-min early-win Task 1 checkpoint), and decouple advanced coding/styling challenges into optional `tier: "stretch"` (`points: 0`) tasks with Bonus Badges.
-   - **Optional Admin Instructor Console (Opt-In Only)**: Ask if the author wants a separate Admin-only Instructor Console (`<project_id>_admin::lab_admin`) for tracking participant account activation and lab scores. **Do NOT create or provision an Admin Console model/project unless the author explicitly requests it.**
+   - **Project Placement**: Dedicated lab LookML project vs. registering inside an **existing LookML project** (`looker.existingProject: true`, custom `looker.applicationName`, collision-free `extensions/<appName>.bundle.js`, and non-destructive `sync-manifest.mjs --merge` / `--snippet`).
+   - **RBAC / Access Topology**:
+     - `greenfield_cohorts` (default for turnkey workshops: dedicated Groups, Permission Sets, scoped Model Set, Roles, optional `landing_page`).
+     - `additive_existing_groups` (enterprise / IdP-synced users: append lab model(s) to `existingModelSets[]` and/or attach an additive lab Role to existing Looker Groups, auditing permission gaps without mutating corporate Permission Sets and keeping `setLandingPage: false` by default).
+     - `model_only` (Terraform / IaC / manual handoff: emit only the model/extension access delta + minimum permission checklist).
+   - **Tracks & Role-Gating**: Tailor to the admin's requested audience (Consumer-only, Developer-only, or dual-track): Data Consumers & Explorers (`requiresDeveloper: false`), Data Modelers (`requiresDeveloper: true`), optional Bonus Challenge labs (e.g., Governed Data Apps — open to business users by default with `consumer*` copy overrides).
+   - **Time Budget, Early Wins & Stretch Challenges**: Scope each lab's Core `100/100` track to the admin's time budget (default **30–35 mins** inside a 45-min slot, with a <5-min early-win Task 1 checkpoint), and decouple advanced coding/styling challenges into optional `tier: "stretch"` (`points: 0`) tasks with Bonus Badges.
+   - **Optional Admin Instructor Console (Opt-In Only)**: Ask if the author wants a separate Admin-only Instructor Console—either in a net-new isolated project (`<project_id>_admin::lab_admin`) OR registered inside an **existing verified admin-only LookML project** (`--existing-project`, verified to have zero models in any non-admin Model Set). **Do NOT create or provision an Admin Console unless the author explicitly requests it.**
 3. Load matching starter module templates from `skills/lab-curriculum-architect/recipes/`.
 
 ### Phase 2 — Live Grounding & Starter Asset Audit (`lab-model-discovery`)
@@ -42,18 +47,18 @@ Wait for user sign-off before proceeding to Phase 4.
 ### Phase 4 — Spec, LookML & Extension Build (`lab-extension-builder`, `lab-verifier-authoring`, `lab-sandbox-bootstrapper`)
 1. Author `labs/<lab-name>/lab-spec.json` (plus optional `customVerifiers.ts` only if the 14 declarative primitives cannot express a bespoke check).
 2. For Mode B sandboxes, generate baseline LookML views/explores (pinning NDTs against `conditionally_filter` truncation and avoiding `full_outer` inventory fanout) and algebraic invariant `tests/*.test.lkml`.
-3. Run `node scripts/sync-manifest.mjs --spec labs/<lab-name>/lab-spec.json` to emit least-privilege `manifest.lkml`.
-4. Compile `dist/lab_companion.bundle.js` via `LAB_SPEC=... npm --prefix templates/lab-companion-core run build`.
+3. Run `node scripts/sync-manifest.mjs --spec labs/<lab-name>/lab-spec.json` to emit least-privilege `manifest.lkml` (pass `--merge <existing-manifest.lkml>` or `--snippet` when registering into an existing LookML project so existing constants, dependencies, and applications are preserved).
+4. Compile `dist/<bundle>.js` (`dist/lab_companion.bundle.js` or `dist/<applicationName>.bundle.js`) via `LAB_SPEC=... npm --prefix templates/lab-companion-core run build`.
 
 ### Phase 5 — Local Live Preview & 4-Stage QA (`lab-previewer` + `verify-lab.mjs`)
 1. Run `node scripts/verify-lab.mjs labs/<lab-name>/lab-spec.json` (Stage 1: Schema/TS/IIFE compile; Stage 2: Pedagogy/Route/Entitlement/Security static audit; Stage 3: Live Looker API & starter dashboard dry-run; Stage 4: Local preview render check). Self-heal until exit code is `0`.
 2. Launch local preview (`node preview-server/start-preview.mjs labs/<lab-name>/lab-spec.json`) and present the live preview URL (`http://127.0.0.1:8780/`) so the author can test Laptop/Ultrawide viewports, Developer vs. Consumer role modes, and Live vs. Mock checkpoints before publishing to Looker.
 
 ### Phase 6 — Provisioning, Production Deploy & Pre-Event Sync (`lab-provisioning-ops`)
-1. Generate `labs/<lab-name>/provision-manifest.json` (supporting paired Consumer + Developer cohorts, strictly excluding `admin_agents` and `deploy`) and `ADMIN_HANDOFF_RUNBOOK.md`.
+1. Generate `labs/<lab-name>/provision-manifest.json` using the requested `provisioningMode` (`greenfield_cohorts`, `additive_existing_groups`, or `model_only`) and `existingProject` setting (strictly excluding `admin_agents` and `deploy`), plus `ADMIN_HANDOFF_RUNBOOK.md`.
 2. If caller has Looker Admin permissions: run `node scripts/provision-looker.mjs plan --manifest ...`, review the diff with the user, and run `apply` only after explicit confirmation.
-3. If caller is non-admin: hand off `ADMIN_HANDOFF_RUNBOOK.md` + `provision-manifest.json` + compiled `extensions/lab_companion.bundle.js` + `manifest.lkml`.
-4. **Optional (On Explicit User Request Only) — Isolated Admin Instructor Console**: If and only if the author requested a live participant roster & score console, build and provision it into a **separate LookML project** (`<project_id>_admin`, excluded from all learner Model Sets) using `node scripts/provision-admin-console.mjs plan|apply --config ... --connection ...` (or generate `ADMIN_CONSOLE_RUNBOOK.md`).
+3. If caller is non-admin: hand off `ADMIN_HANDOFF_RUNBOOK.md` + `provision-manifest.json` + compiled bundle + `manifest.lkml` (or `--snippet` for existing projects).
+4. **Optional (On Explicit User Request Only) — Isolated Admin Instructor Console**: If and only if the author requested a live participant roster & score console, build and provision it either into a **separate net-new LookML project** (`<project_id>_admin`) OR an **existing verified admin-only LookML project** (`--existing-project`, audited so zero models in that project appear in any non-admin Model Set) using `node scripts/provision-admin-console.mjs plan|apply --config ...` (or generate `ADMIN_CONSOLE_RUNBOOK.md`).
 5. Before workshop day, re-run `verify-lab.mjs` Stage 3 against live warehouse data to confirm all benchmarks and invariants remain valid after daily ETL refreshes.
 
 ---

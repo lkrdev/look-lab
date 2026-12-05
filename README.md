@@ -32,7 +32,7 @@ flowchart LR
 - **14 Composable Declarative Verifier Primitives + `customVerifiers.ts` Escape Hatch**: Author ~90% of labs purely in `lab-spec.json` (zero custom TypeScript, zero `eval()`/`new Function()`), covering Dev Branches, LookML Validate, LookML Data Tests, Explore Fields/Synonyms, Explore Guardrails (`conditionally_filter`/`always_filter`), Aggregate Awareness SQL Rewrites, Live Algebraic Query Invariants, User-Owned Alerts/Schedules, Personal Board Custom-Filtered Pins (`/boards/search`), Scratch Dashboards, Personal Looks, Conversational Analytics Agents, Self-Service API3 Keys, and Published Data Apps.
 - **Local Live Preview Before Deploy (`127.0.0.1:8780`)**: Preview every lab locally in the browser with a **Lab Gallery**, **Floating Preview Dock** (Ultrawide/1600px/1280px/Mobile viewports, Developer vs. Consumer role simulator, Live API vs. Mock Pass/Fail checkpoints, and API Request Inspector), backed by a server-side `/api/looker-proxy` BFF (**zero Looker CORS setup, zero tokens in browser JS**).
 - **4-Stage Progressive QA (`scripts/verify-lab.mjs`)**: Compiles the IIFE bundle, enforces pedagogy/route/entitlement/security invariants, dry-runs live starter dashboard tiles for 0 errors, and validates local preview endpoints.
-- **Least-Privilege Manifest Sync & 2-Cohort RBAC Provisioning**: Auto-computes exact `core_api_methods` and `new_window_external_urls` into `manifest.lkml`, and generates idempotent `plan`/`apply`/`deploy`/`api-keys` ops + copy-paste `ADMIN_HANDOFF_RUNBOOK.md` (strictly blocking `admin_agents` and `deploy` on learner roles).
+- **Least-Privilege Manifest Sync & Flexible RBAC Provisioning**: Auto-computes exact `core_api_methods` and `new_window_external_urls` into `manifest.lkml` (including non-destructive `--merge` / `--snippet` block upsert for **existing LookML projects**), supports `greenfield_cohorts`, `additive_existing_groups` (append models to existing Model Sets without hijacking `landing_page`), and `model_only` handoff topologies, and strictly blocks `admin_agents` and `deploy` on learner roles.
 - **Universal 7-Harness Plugin Distribution**: Ships pure-POSIX adapters (`tools/build-adapters.sh`, `tools/install.sh`) for Antigravity, Claude Code, Gemini CLI, Codex CLI, Cursor, GitHub Copilot, and Windsurf.
 
 ## Example Lab UI
@@ -156,6 +156,12 @@ node scripts/sync-manifest.mjs \
   --spec examples/ecommerce-workshop/lab-spec.json \
   --out examples/ecommerce-workshop/manifest.lkml
 
+# Or non-destructively upsert ONLY the application: block into an existing project's manifest.lkml:
+node scripts/sync-manifest.mjs \
+  --spec labs/<lab-name>/lab-spec.json \
+  --merge path/to/existing/manifest.lkml \
+  --out path/to/existing/manifest.lkml
+
 # 2. Run 4-Stage QA Gate (compile, pedagogy/route/security, live API/dashboard tiles, local preview)
 node scripts/verify-lab.mjs examples/ecommerce-workshop/lab-spec.json
 
@@ -167,7 +173,9 @@ npm --prefix templates/lab-companion-core run build
 
 ---
 
-### 5. Provision 2-Cohort RBAC & Deploy (or Generate Admin Runbook)
+### 5. Provision RBAC & Deploy (Greenfield, Additive, or Model-Only Runbook)
+
+`provision-manifest.json` supports three `provisioningMode` topologies: `greenfield_cohorts` (default), `additive_existing_groups` (append lab model(s) to existing Model Sets / attach additive Role to existing corporate Groups without modifying `landing_page`), and `model_only` (manual/IaC handoff). Set `"existingProject": true` when deploying into an existing shared LookML project.
 
 ```bash
 # Non-admin developer: generate copy-paste Looker Admin Handoff Runbook

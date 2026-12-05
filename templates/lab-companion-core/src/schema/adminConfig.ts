@@ -32,6 +32,8 @@ export interface AdminConsoleConfig {
   orgName: string;
   adminProjectId: string;
   adminApplicationName: string;
+  existingProject?: boolean;
+  bundleFile?: string;
   targetProjectId: string;
   artifactNamespace: string;
   branchPrefix: string;
@@ -209,19 +211,24 @@ export function buildAdminConfigFromSpec(
   options?: {
     adminProjectId?: string;
     adminApplicationName?: string;
+    existingProject?: boolean;
+    bundleFile?: string;
     cohorts?: AdminCohortConfig[];
     defaultEmailDomain?: string;
   }
 ): AdminConsoleConfig {
   const targetProjectId = spec.looker.projectId;
   const adminProjectId = options?.adminProjectId || `${targetProjectId}_admin`;
+  const adminApplicationName = options?.adminApplicationName || 'lab_admin';
   return {
     schemaVersion: '1.0',
     title: `${spec.branding.portalTitle} — Admin Console`,
     subtitle: `Live Participant Activation, Checkpoint Funnel & Lab Completion Scores (${targetProjectId})`,
     orgName: spec.branding.orgName,
     adminProjectId,
-    adminApplicationName: options?.adminApplicationName || 'lab_admin',
+    adminApplicationName,
+    ...(options?.existingProject ? { existingProject: true } : {}),
+    ...(options?.bundleFile ? { bundleFile: options.bundleFile } : {}),
     targetProjectId,
     artifactNamespace: spec.branding.artifactNamespace,
     branchPrefix: spec.branding.branchPrefix || 'lab/',

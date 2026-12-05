@@ -8,18 +8,30 @@ import { parseLookerCliConfig, validateApiPath } from '../lib/looker-client.mjs'
 import { buildAuthorizeUrl, createPkcePair, normalizeHttpsBaseUrl } from '../lib/oauth-pkce.mjs';
 import {
   ADMIN_CORE_API_METHODS,
+  auditProjectModelIsolation,
   generateAdminConsoleRunbook,
+  renderAdminApplicationBlock,
   renderAdminManifestLkml,
   renderAdminModelLkml,
+  resolveAdminBundleFile,
+  runPlanOrApply as runAdminPlanOrApply,
 } from '../provision-admin-console.mjs';
 import {
   DEFAULT_CONSUMER_PERMISSIONS,
   DEFAULT_DEVELOPER_PERMISSIONS,
   generateAdminRunbook,
   runDeploy,
+  runPlanOrApply,
   validateProvisionManifest,
 } from '../provision-looker.mjs';
-import { collectExternalOrigins, deriveCoreApiMethods, renderManifestLkml } from '../sync-manifest.mjs';
+import {
+  collectExternalOrigins,
+  deriveCoreApiMethods,
+  renderApplicationBlock,
+  renderManifestLkml,
+  resolveBundleFile,
+  upsertApplicationBlock,
+} from '../sync-manifest.mjs';
 import { validateSpecStatic } from '../verify-lab.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -242,4 +254,201 @@ test('runDeploy snapshots and restores prior workspace_id on both success and fa
   assert.equal(failCalls.at(-1)?.method, 'PATCH');
   assert.equal(failCalls.at(-1)?.apiPath, '/session');
   assert.equal(failCalls.at(-1)?.body?.workspace_id, 'production');
+});
+
+test('upsertApplicationBlock safely merges into existing manifest.lkml without clobbering sibling blocks', () => {
+  const existing = [
+    'project_name: "acme_analytics"',
+    '',
+    'constant: region_code {',
+    '  value: "us-east"',
+    '}',
+    '',
+    '# Comment mentioning application: claims_lab { should be ignored }',
+    'application: existing_portal {',
+    '  label: "Existing Portal {v1}"',
+    '  file: "extensions/existing.js"',
+    '}',
+    '',
+  ].join('\n');
+
+  const spec = {
+    branding: { portalTitle: 'Claims Enablement Lab' },
+    looker: {
+      projectId: 'acme_analytics',
+      modelName: 'claims',
+      exploreName: 'claims',
+      applicationName: 'claims_lab',
+      existingProject: true,
+    },
+    labs: [],
+  };
+
+  assert.equal(resolveBundleFile(spec), 'extensions/claims_lab.bundle.js');
+  const appBlock = renderApplicationBlock(spec);
+  assert.match(appBlock, /file: "extensions\/claims_lab\.bundle\.js"/);
+
+  // 1. Insert new application block while preserving constant, comment, and existing_portal
+  const inserted = upsertApplicationBlock(existing, 'claims_lab', appBlock);
+  assert.match(inserted, /constant: region_code/);
+  assert.match(inserted, /application: existing_portal/);
+  assert.match(inserted, /application: claims_lab \{/);
+  assert.match(inserted, /# Comment mentioning application: claims_lab \{ should be ignored \}/);
+
+  // 2. Update existing application block in-place (idempotent, no duplicates)
+  spec.branding.portalTitle = 'Claims Enablement Lab v2';
+  const updated = upsertApplicationBlock(inserted, 'claims_lab', renderApplicationBlock(spec));
+  assert.equal((updated.match(/^\s*application: claims_lab \{/gm) ?? []).length, 1);
+  assert.match(updated, /label: "Claims Enablement Lab v2"/);
+  assert.match(updated, /application: existing_portal/);
+  assert.match(updated, /constant: region_code/);
+});
+
+test('provision-looker supports additive_existing_groups, model_only, and existingProject deploy safely', async () => {
+  // 1. additive_existing_groups: appends model to existing Model Set, audits group, preserves landing_page
+  const calls = [];
+  const mockClient = {
+    async request(method, apiPath, query, body) {
+      calls.push({ method, apiPath, query, body });
+      if (apiPath === '/groups') return [{ id: '42', name: 'Corp Analysts' }];
+      if (apiPath === '/model_sets') return [{ id: '9', name: 'Corp Core Models', models: ['finance_prod'] }];
+      if (apiPath === '/permission_sets') return [];
+      if (apiPath === '/roles') {
+        return [
+          {
+            id: '7',
+            name: 'Corp Analyst',
+            permission_set: { permissions: ['access_data', 'explore', 'see_looks'] },
+          },
+        ];
+      }
+      if (apiPath === '/roles/7/groups') return [{ id: '42' }];
+      if (apiPath === '/user_attributes') return [{ id: '13', name: 'landing_page' }];
+      return {};
+    },
+  };
+
+  const additiveManifest = {
+    title: 'Claims Additive Lab',
+    projectId: 'acme_analytics',
+    modelName: 'claims_lab',
+    applicationName: 'claims_lab',
+    existingProject: true,
+    provisioningMode: 'additive_existing_groups',
+    existingModelSets: ['Corp Core Models'],
+    cohorts: [{ name: 'Existing Analysts', track: 'consumer', existingGroupName: 'Corp Analysts' }],
+  };
+  assert.deepEqual(validateProvisionManifest(additiveManifest), []);
+
+  const res = await runPlanOrApply(additiveManifest, true, mockClient);
+  assert.equal(res.mode, 'additive_existing_groups');
+  const patchMs = calls.find((c) => c.method === 'PATCH' && c.apiPath === '/model_sets/9');
+  assert.ok(patchMs, 'Expected additive PATCH /model_sets/9');
+  assert.deepEqual(patchMs.body.models, ['finance_prod', 'claims_lab']);
+  assert.ok(
+    !calls.some((c) => c.apiPath.includes('attribute_values')),
+    'Must NOT overwrite landing_page on existing group by default'
+  );
+  assert.ok(
+    !calls.some((c) => c.method === 'POST' && c.apiPath === '/groups'),
+    'Must NOT auto-create duplicate groups in additive_existing_groups mode'
+  );
+
+  const additiveRunbook = generateAdminRunbook(additiveManifest);
+  assert.match(additiveRunbook, /sync-manifest\.mjs --spec <lab-spec\.json> --merge/);
+  assert.match(additiveRunbook, /Preserved \(not modified\)/);
+  assert.match(additiveRunbook, /extensions\/claims_lab\.bundle\.js/);
+
+  // 2. model_only mode: zero API mutations
+  const modelOnlyCalls = [];
+  const modelOnlyRes = await runPlanOrApply(
+    {
+      projectId: 'acme_analytics',
+      modelNames: ['claims_lab', 'claims_prod'],
+      provisioningMode: 'model_only',
+    },
+    true,
+    {
+      async request(method, apiPath) {
+        modelOnlyCalls.push({ method, apiPath });
+        return {};
+      },
+    }
+  );
+  assert.equal(modelOnlyRes.mutated, false);
+  assert.equal(modelOnlyCalls.length, 0);
+
+  // 3. runDeploy with existingProject: true preserves existing Git settings
+  const deployCalls = [];
+  await runDeploy(
+    { projectId: 'acme_analytics', productionBranch: 'main', existingProject: true },
+    {
+      async request(method, apiPath, query, body) {
+        deployCalls.push({ method, apiPath, body });
+        if (method === 'GET' && apiPath === '/session') return { workspace_id: 'production' };
+        if (method === 'GET' && apiPath === '/projects/acme_analytics') {
+          return { id: 'acme_analytics', git_release_mgmt_enabled: true };
+        }
+        return {};
+      },
+    }
+  );
+  assert.ok(
+    !deployCalls.some((c) => c.method === 'PATCH' && c.apiPath === '/projects/acme_analytics'),
+    'Should not overwrite existing project Git settings when git_release_mgmt_enabled is already true'
+  );
+  assert.ok(deployCalls.some((c) => c.method === 'POST' && c.apiPath === '/projects/acme_analytics/deploy_ref_to_production'));
+});
+
+test('provision-admin-console audits ALL project models and blocks non-admin exposure on existing projects', async () => {
+  const models = [
+    { name: 'coe_admin_tools', project_name: 'coe_admin_project' },
+    { name: 'claims_prod', project_name: 'acme_analytics' },
+  ];
+  const modelSets = [
+    { id: '1', name: 'All', models: ['coe_admin_tools', 'claims_prod'], all_access: true },
+    { id: '2', name: 'Learner Models', models: ['claims_prod'], all_access: false },
+  ];
+
+  // Safe existing admin-only project passes isolation audit
+  const safeAudit = auditProjectModelIsolation('coe_admin_project', models, modelSets);
+  assert.deepEqual(safeAudit.projectModels, ['coe_admin_tools']);
+  assert.deepEqual(safeAudit.nonAdminLeaks, []);
+
+  // Unsafe attempt to register admin console in learner-accessible project is caught & blocked on apply
+  const unsafeAudit = auditProjectModelIsolation('acme_analytics', models, modelSets);
+  assert.equal(unsafeAudit.nonAdminLeaks.length, 1);
+  assert.equal(unsafeAudit.nonAdminLeaks[0].modelSetName, 'Learner Models');
+
+  const cfg = {
+    title: 'Claims Lab Admin',
+    adminProjectId: 'acme_analytics',
+    adminApplicationName: 'claims_lab_admin',
+    targetProjectId: 'acme_analytics',
+    existingProject: true,
+  };
+  assert.equal(resolveAdminBundleFile(cfg), 'extensions/claims_lab_admin.bundle.js');
+  assert.match(renderAdminApplicationBlock(cfg), /file: "extensions\/claims_lab_admin\.bundle\.js"/);
+
+  const mockClient = {
+    async request(method, apiPath) {
+      if (apiPath === '/projects') return [{ id: 'acme_analytics' }, { id: 'coe_admin_project' }];
+      if (apiPath === '/lookml_models') return models;
+      if (apiPath === '/model_sets') return modelSets;
+      return {};
+    },
+  };
+  await assert.rejects(
+    () => runAdminPlanOrApply(cfg, '/tmp/fake.json', { apply: true, existingProject: true }, mockClient),
+    /SECURITY BLOCK/
+  );
+
+  // Plan on safe existing admin-only project succeeds with 0 leaks
+  const safeCfg = { ...cfg, adminProjectId: 'coe_admin_project' };
+  const planRes = await runAdminPlanOrApply(safeCfg, '/tmp/fake.json', { apply: false, existingProject: true }, mockClient);
+  assert.equal(planRes.existingProjectMode, true);
+  assert.deepEqual(planRes.nonAdminLeaks, []);
+  const runbook = generateAdminConsoleRunbook(safeCfg);
+  assert.match(runbook, /existing admin-only LookML project/i);
+  assert.match(runbook, /--existing-project/);
 });

@@ -7,6 +7,23 @@ description: Generates provision-manifest.json and ADMIN_HANDOFF_RUNBOOK.md, pro
 
 Close every Looker instance administration, deployment, and day-of-event operation cleanly through `scripts/provision-looker.mjs` (or a copy-paste `ADMIN_HANDOFF_RUNBOOK.md` when the author is non-admin).
 
+## Provisioning Topology Modes (`provisioningMode`)
+
+Choose the topology that matches the customer's Looker instance governance (set in `provision-manifest.json`):
+
+1. **`greenfield_cohorts` (Default — Turnkey Workshops & Sandboxes)**: Creates/updates scoped Model Set (`modelNames` or `[modelName]`), cohort Groups, Permission Sets, Roles, and sets `landing_page` by default (override via `setLandingPage: false`).
+2. **`additive_existing_groups` (Enterprise / IdP-Synced Groups)**:
+   - **Additive Model Set Expansion (`existingModelSets: [...]`)**: Appends the lab model(s) via `PATCH /model_sets/:id` without removing any existing production models.
+   - **Existing Group Audit & Optional Additive Lab Role (`cohorts[].existingGroupName` / `groupId`)**: Never auto-creates duplicate groups; audits each group's effective permissions for lab gaps without mutating existing corporate Permission Sets, and optionally attaches a lightweight lab-scoped Role alongside existing roles.
+   - **Preserves `landing_page` by default (`setLandingPage: false`)** so everyday BI users are not redirected into the lab portal on login.
+3. **`model_only` (Terraform / IaC / Manual RBAC Handoff)**: Performs zero Group/Role/PermissionSet API mutations; outputs only the model/extension access delta, portal URL, and minimum permission checklist in `ADMIN_HANDOFF_RUNBOOK.md`.
+
+### Existing LookML Project Registration (`existingProject: true`)
+When registering the lab extension inside an **existing** LookML project:
+- Set `"existingProject": true` and a unique `"applicationName"` in both `lab-spec.json` and `provision-manifest.json`.
+- Merge `manifest.lkml` non-destructively via `node scripts/sync-manifest.mjs --spec ... --merge <existing-manifest.lkml> --out ...` (preserving constants, dependencies, and sibling extensions).
+- `provision-looker.mjs deploy` preserves existing project-wide Git settings (`git_production_branch_name`, `allow_warnings`, `validation_required`) when `existingProject: true` (or `--existing-project`).
+
 ## Two-Cohort RBAC Isolation Standard
 
 When running mixed Business Consumer + Developer workshops on a shared Looker instance:
@@ -60,26 +77,31 @@ When running mixed Business Consumer + Developer workshops on a shared Looker in
 
 **Do NOT build or provision the Admin Instructor Console by default.** Only run this step when the user explicitly asks for an Admin-only view of participant account activation, checkpoint drop-off funnels, and completion scores.
 
-Because Looker grants extension access at the **Project / Model Set** level (and `search_artifacts` is not admin-restricted by Looker API), the Admin Console MUST always live in a **separate LookML project** (`<project_id>_admin`) with its own minimal model excluded from all learner Model Sets:
+Because Looker grants extension access at the **Project / Model Set** level (and `search_artifacts` is not admin-restricted by Looker API), the Admin Console MUST live either in a **separate net-new LookML project** (`<project_id>_admin`) OR inside an **existing admin-only LookML project** (`--existing-project`, such as a BI CoE admin-tools project) whose models are **ALL excluded from every non-admin Model Set**. `provision-admin-console.mjs` audits every model in the target project and hard-blocks deployment if any non-admin Model Set has access (e.g., it refuses registration inside the learner's own lab project).
 
 ```bash
-# 1. Preview isolated admin project plan & verify Model Set exclusion (read-only)
+# Option A: Net-new isolated bare-Git admin project (<project_id>_admin)
 node scripts/provision-admin-console.mjs plan \
   --config labs/<lab-name>/admin-config.json \
   --connection <CONNECTION_NAME>
-
-# 2. Build & deploy isolated bare-Git admin project to Production (only after explicit user confirmation)
 node scripts/provision-admin-console.mjs apply \
   --config labs/<lab-name>/admin-config.json \
   --connection <CONNECTION_NAME>
 
-# Optional: emit standalone Admin Console handoff runbook for non-admin authors
+# Option B: Register inside an EXISTING verified admin-only LookML project (non-destructive manifest merge)
+node scripts/provision-admin-console.mjs plan \
+  --config labs/<lab-name>/admin-config.json \
+  --existing-project
+node scripts/provision-admin-console.mjs apply \
+  --config labs/<lab-name>/admin-config.json \
+  --existing-project
+
+# Optional: emit standalone Admin Console handoff runbook (or --snippet for manual manifest merge)
 node scripts/provision-admin-console.mjs runbook \
   --config labs/<lab-name>/admin-config.json \
-  --connection <CONNECTION_NAME> \
   --out labs/<lab-name>/ADMIN_CONSOLE_RUNBOOK.md
 ```
 
-- **Admin URL**: `/extensions/<project_id>_admin::lab_admin`
-- **Hard Isolation**: Non-admin learner roles receive server-enforced `404` on the project/model, never see the extension in the Applications menu, and `lab_companion` never receives `search_artifacts` or user directory entitlements.
+- **Admin URL**: `/extensions/<admin_project_id>::<admin_application_name>`
+- **Hard Isolation**: Audits every LookML model in `<admin_project_id>` against all non-admin Model Sets so non-admins receive server-enforced `403`/`404`, never see the extension in Applications, and `lab_companion` never receives `search_artifacts` or user directory entitlements.
 - **Runtime Defense-in-Depth**: On load, the extension enforces a fail-closed `GET /user` check (`can.index_details === true && can.view_in_ui === true`) and masks email addresses by default for safe classroom screen-sharing.

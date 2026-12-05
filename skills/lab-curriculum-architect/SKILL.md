@@ -17,7 +17,12 @@ Gather (or confirm from the author's brief):
    - **Data Consumers & Explorers** (`track: "consumer"`, `requiresDeveloper: false`): Boards, certified dashboards, Dashboard Agents, Explore Next + Insight Assistant, building dashboards from scratch, Conversational Analytics Data Agents.
    - **Data Modelers** (`track: "developer"`, `requiresDeveloper: true`): Morning-to-Afternoon dovetail, Datagroups, `conditionally_filter`, Join Pruning, compact Aggregate Awareness tables via Explore *Get LookML*, cross-view semantic metrics, Native Derived Tables (NDTs), and AI-assisted LookML (`Antigravity + looker-cli + looker-skills`).
    - **Bonus Challenge (e.g., Governed Data Apps)** (`tier: "challenge"`, `requiresDeveloper: false` when exposed to business users with `consumerTitle`/`consumerSubtitle` overrides): 3-turn iterative flow (Build → Local Preview Stakeholder Iteration → Publish).
-3. **Time Budget & Branding**: Target 45–75 mins per core lab; collect `orgName`, `portalTitle`, `branchPrefix`, and `artifactNamespace`.
+3. **Time Budget, Project Placement & Access Topology**:
+   - Adapt strictly to the admin's requested audience, focus topics, duration, and custom scenarios (do not force unnecessary tracks or boilerplate modules if the admin asks for a focused workshop).
+   - Collect `orgName`, `portalTitle`, `branchPrefix`, `artifactNamespace`, plus:
+     - **Project Placement**: Dedicated lab project vs. registering in an **existing LookML project** (`looker.existingProject: true`, custom `looker.applicationName` + collision-free `extensions/<appName>.bundle.js`, merged safely into `manifest.lkml`).
+     - **RBAC Topology**: `greenfield_cohorts` (net-new Groups/Roles/Model Set) vs. `additive_existing_groups` (append lab model(s) to existing Model Sets or attach additive lab Role to existing IdP/customer groups without modifying `landing_page`) vs. `model_only` (manual/IaC handoff).
+     - **Optional Admin Console**: Only include if explicitly requested (supports net-new `<project>_admin` OR an existing verified admin-only CoE project).
 
 ## Composable Module Recipes (`recipes/`)
 
