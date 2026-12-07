@@ -5,6 +5,7 @@ import type {
   AdminParticipantRow,
   CompletedTaskRecord,
   ParticipantLabScore,
+  TaskFeedbackEntry,
 } from '../schema/adminConfig';
 import { extractEmailDomain, matchUserBranches } from '../schema/adminConfig';
 import type { LookerBridge } from '../services/lookerApi';
@@ -113,6 +114,7 @@ function classifyAccountStatus(u: RawGroupUser): {
 
 interface ParsedArtifactProgress {
   completedTasks: Record<string, CompletedTaskRecord>;
+  taskFeedback: Record<string, TaskFeedbackEntry>;
   workflowMode: 'web_ide' | 'antigravity_cli' | null;
   firstOpenedAt: string | null;
   lastSeenAt: string | null;
@@ -146,11 +148,32 @@ function parseArtifactValue(raw: unknown): ParsedArtifactProgress {
     }
   }
 
+  const taskFeedback: Record<string, TaskFeedbackEntry> = {};
+  const rawFeedback = obj.taskFeedback;
+  if (rawFeedback && typeof rawFeedback === 'object') {
+    for (const [taskId, rec] of Object.entries(rawFeedback as Record<string, unknown>)) {
+      if (rec && typeof rec === 'object') {
+        const rating = (rec as { rating?: unknown }).rating;
+        const updatedAt = String((rec as { updatedAt?: unknown }).updatedAt ?? '');
+        const rawNote = (rec as { note?: unknown }).note;
+        const cleanNote = typeof rawNote === 'string' ? rawNote.trim().slice(0, 240) : '';
+        if ((rating === 'up' || rating === 'down') && updatedAt) {
+          taskFeedback[taskId] = {
+            rating,
+            ...(cleanNote ? { note: cleanNote } : {}),
+            updatedAt,
+          };
+        }
+      }
+    }
+  }
+
   const wm = obj.preferredWorkflowMode;
   const workflowMode = wm === 'antigravity_cli' ? 'antigravity_cli' : wm === 'web_ide' ? 'web_ide' : null;
 
   return {
     completedTasks,
+    taskFeedback,
     workflowMode,
     firstOpenedAt: typeof obj.firstOpenedAt === 'string' ? obj.firstOpenedAt : null,
     lastSeenAt: typeof obj.lastSeenAt === 'string' ? obj.lastSeenAt : null,
@@ -377,6 +400,7 @@ export async function fetchAdminDashboardSnapshot(
       lastCheckpointAt,
       workflowMode: art?.parsed.workflowMode ?? null,
       completedTasks,
+      taskFeedback: art?.parsed.taskFeedback ?? {},
       labScores,
       devBranches,
       sharedBranches,

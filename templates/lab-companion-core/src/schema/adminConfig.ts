@@ -50,6 +50,12 @@ export interface CompletedTaskRecord {
   summary: string;
 }
 
+export interface TaskFeedbackEntry {
+  rating: 'up' | 'down';
+  note?: string;
+  updatedAt: string;
+}
+
 export interface ParticipantLabScore {
   labId: string;
   coreEarned: number;
@@ -79,6 +85,7 @@ export interface AdminParticipantRow {
   lastCheckpointAt: string | null;
   workflowMode: 'web_ide' | 'antigravity_cli' | null;
   completedTasks: Record<string, CompletedTaskRecord>;
+  taskFeedback?: Record<string, TaskFeedbackEntry>;
   labScores: Record<string, ParticipantLabScore>;
   devBranches: string[];
   sharedBranches: string[];

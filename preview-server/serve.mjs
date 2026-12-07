@@ -244,6 +244,16 @@ const server = http.createServer(async (req, res) => {
       sendFile(res, path.resolve(__dirname, 'index.html'), 'text/html; charset=utf-8');
       return;
     }
+    if (method === 'GET' && pathname === '/favicon.ico') {
+      const svgLogo = path.resolve(repoRoot, 'assets/logo.svg');
+      if (fs.existsSync(svgLogo)) {
+        sendFile(res, svgLogo, 'image/svg+xml');
+      } else {
+        res.writeHead(204, { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+        res.end();
+      }
+      return;
+    }
     if (method === 'GET' && pathname === '/preview-host.js') {
       sendFile(res, path.resolve(__dirname, 'preview-host.js'), 'application/javascript; charset=utf-8');
       return;
@@ -345,6 +355,31 @@ const server = http.createServer(async (req, res) => {
             status: 200,
             body: { can_develop: true, can_see_lookml: true },
           });
+          return;
+        }
+        if (apiMethod === 'GET' && apiPath.startsWith('/artifact/') && status === 502) {
+          const key = String(queryParams?.key || 'user_preview-user');
+          const saved = demoArtifacts.get(`${apiPath}:${key}`);
+          sendJson(res, 200, {
+            ok: true,
+            status: 200,
+            body: saved ? [{ key, value: JSON.stringify(saved), version: 1 }] : [],
+          });
+          return;
+        }
+        if (apiMethod === 'PUT' && apiPath.startsWith('/artifacts/') && status === 502) {
+          const items = Array.isArray(body) ? body : [];
+          const ns = apiPath.replace(/^\/artifacts\//, '');
+          for (const item of items) {
+            if (item && typeof item.key === 'string' && typeof item.value === 'string') {
+              try {
+                demoArtifacts.set(`/artifact/${ns}:${item.key}`, JSON.parse(item.value));
+              } catch {
+                // ignore malformed payload
+              }
+            }
+          }
+          sendJson(res, 200, { ok: true, status: 200, body: { ok: true } });
           return;
         }
         sendJson(res, 200, {

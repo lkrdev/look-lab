@@ -64,7 +64,9 @@ Never modify `templates/lab-companion-core/` for a single customer lab.
 - Place action links inline on `steps.items[].links`, `callout.links`, or `challenge.links` (avoid top-of-lab `links` farms on Developer and Bonus tracks).
 - Use `**bold**` for UI buttons/menu labels and balanced single-backtick `` `inline code` `` chips for LookML/file identifiers (rendered safely by `RichText.tsx`). Never include triple-backtick code fences (` ``` `) or unbalanced backticks inside prose, step details, or callouts.
 - Keep `steps.items[]` crisp and atomic (`1, 2, 3`), using `substeps`, `fields`, and `expectedOutcome` instead of multi-click paragraphs.
-- **1 Copy Card = 1 Paste Location**: Never combine LookML meant for two separate files or two separate locations in the same file inside a single `kind: "code"` block.
+- Use `fill_code` (`{{blank:id}}` placeholders + `blanks[]`), `quiz` (`questions[]` with `options`, `correctIndex`, `hint`, `explanation`, `sourceUrl`), `video_cards`, `glossary`, `official_source`, `refresherTaskId`, and optional `branding.defaultLayoutMode: "stepped"` (or per-lab `layoutMode`) to match focused step-by-step onboarding flows.
+- Add `showMeWhere` (and optional `showMeHref`) on checkpoint checks so learners can inspect pre-rendered checkpoint criteria and expand `"Show me where"` micro-hints before or after checking.
+- **1 Copy Card = 1 Paste Location**: Never combine LookML meant for two separate files or two separate locations in the same file inside a single `kind: "code"` or `kind: "fill_code"` block.
 - Keep Core tasks (`tier !== "stretch"`) summing to `100` pts per lab, and set `tier: "stretch", points: 0` on optional decoupled Stretch Challenges.
 - Never start `steps.items[].lead` with `"1. "` or `"Step 1"` (the UI renders circular numbered step badges automatically).
 - Keep `lab-spec.json` human-readable in Git; `scripts/build.mjs` handles base64 encoding into the compiled bundle automatically.

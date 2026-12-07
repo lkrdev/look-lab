@@ -16,6 +16,8 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  ThumbsDown,
+  ThumbsUp,
   Users,
   X,
 } from 'lucide-react';
@@ -247,6 +249,63 @@ export const AdminApp: React.FC = () => {
     return { invited, activated, pendingOrExpired, devModeEntered, totalStretchEarned, perLab };
   }, [kpiParticipants, config?.labs]);
 
+  const feedbackSummary = useMemo(() => {
+    const taskMap = new Map<string, { labTitle: string; taskBadge: string; taskTitle: string }>();
+    for (const lab of config?.labs ?? []) {
+      lab.tasks.forEach((t, idx) => {
+        taskMap.set(t.id, {
+          labTitle: lab.shortTitle,
+          taskBadge: t.shortLabel || buildShortTaskBadge(t.numberLabel, idx),
+          taskTitle: t.title,
+        });
+      });
+    }
+
+    const perTask: Record<string, { up: number; down: number }> = {};
+    let totalUp = 0;
+    let totalDown = 0;
+    const entries: Array<{
+      userId: string;
+      displayName: string;
+      email: string;
+      taskId: string;
+      taskBadge: string;
+      taskTitle: string;
+      labTitle: string;
+      rating: 'up' | 'down';
+      note?: string;
+      updatedAt: string;
+    }> = [];
+
+    for (const p of kpiParticipants) {
+      for (const [taskId, fb] of Object.entries(p.taskFeedback ?? {})) {
+        if (!perTask[taskId]) perTask[taskId] = { up: 0, down: 0 };
+        if (fb.rating === 'up') {
+          perTask[taskId].up += 1;
+          totalUp += 1;
+        } else {
+          perTask[taskId].down += 1;
+          totalDown += 1;
+        }
+        const meta = taskMap.get(taskId);
+        entries.push({
+          userId: p.userId,
+          displayName: p.displayName,
+          email: p.email,
+          taskId,
+          taskBadge: meta?.taskBadge ?? taskId,
+          taskTitle: meta?.taskTitle ?? taskId,
+          labTitle: meta?.labTitle ?? '',
+          rating: fb.rating,
+          note: fb.note,
+          updatedAt: fb.updatedAt,
+        });
+      }
+    }
+    entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return { perTask, totalUp, totalDown, entries };
+  }, [kpiParticipants, config?.labs]);
+
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -283,11 +342,15 @@ export const AdminApp: React.FC = () => {
       'Shared Branches',
       'API3 Keys',
       'Last Checkpoint At',
+      'Feedback Summary',
     ];
 
     const lines = [headers.map(sanitizeCsvCell).join(',')];
     for (const p of visibleParticipants) {
       const emailOut = maskEmails ? maskEmailAddress(p.email) : p.email;
+      const fbSummary = Object.entries(p.taskFeedback ?? {})
+        .map(([tid, fb]) => `${tid}:${fb.rating}${fb.note ? `(${fb.note})` : ''}`)
+        .join('; ');
       const row = [
         p.displayName,
         emailOut,
@@ -305,6 +368,7 @@ export const AdminApp: React.FC = () => {
         p.sharedBranches.join('; '),
         p.api3KeyCount,
         p.lastCheckpointAt || '',
+        fbSummary,
       ];
       lines.push(row.map(sanitizeCsvCell).join(','));
     }
@@ -571,6 +635,7 @@ export const AdminApp: React.FC = () => {
                 const passedCount = kpiParticipants.filter((p) => Boolean(p.completedTasks[t.id])).length;
                 const pct = Math.min(100, Math.round((passedCount / activeDenominator) * 100));
                 const isSelected = funnelFilter?.taskId === t.id;
+                const fb = feedbackSummary.perTask[t.id];
                 return (
                   <button
                     key={t.id}
@@ -583,8 +648,24 @@ export const AdminApp: React.FC = () => {
                         <strong>{t.shortLabel || buildShortTaskBadge(t.numberLabel, idx)}</strong> · {t.title}
                         {t.tier === 'stretch' ? ' (Stretch)' : ''}
                       </span>
-                      <span className="adm-funnel-row-count">
-                        {passedCount} / {kpiStats.activated} ({pct}%)
+                      <span className="adm-funnel-row-right">
+                        {fb && (fb.up > 0 || fb.down > 0) && (
+                          <span className="adm-funnel-fb-pills">
+                            {fb.up > 0 && (
+                              <span className="adm-fb-mini up" title={`${fb.up} Helpful vote(s)`}>
+                                <ThumbsUp size={10} /> {fb.up}
+                              </span>
+                            )}
+                            {fb.down > 0 && (
+                              <span className="adm-fb-mini down" title={`${fb.down} Needs work vote(s)`}>
+                                <ThumbsDown size={10} /> {fb.down}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                        <span className="adm-funnel-row-count">
+                          {passedCount} / {kpiStats.activated} ({pct}%)
+                        </span>
                       </span>
                     </div>
                     <div className="adm-bar-track">
@@ -599,6 +680,70 @@ export const AdminApp: React.FC = () => {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="adm-feedback-section" aria-label="Learner step feedback">
+        <div className="adm-section-head">
+          <h2>Learner Step Feedback &amp; Friction Notes</h2>
+          <div className="adm-feedback-totals">
+            <span className="adm-fb-pill up">
+              <ThumbsUp size={12} />
+              <span>{feedbackSummary.totalUp} Helpful</span>
+            </span>
+            <span className="adm-fb-pill down">
+              <ThumbsDown size={12} />
+              <span>{feedbackSummary.totalDown} Needs Work</span>
+            </span>
+          </div>
+        </div>
+
+        {feedbackSummary.entries.length === 0 ? (
+          <p className="adm-section-hint" style={{ margin: 0 }}>
+            No learner step feedback recorded yet for the filtered cohort.
+          </p>
+        ) : (
+          <div className="adm-table-scroll">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Rating</th>
+                  <th>Learner</th>
+                  <th>Note</th>
+                  <th>Submitted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {feedbackSummary.entries.slice(0, 25).map((entry) => (
+                  <tr key={`${entry.userId}-${entry.taskId}`}>
+                    <td>
+                      <div style={{ fontWeight: 700 }}>
+                        {entry.taskBadge} · {entry.taskTitle}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>{entry.labTitle}</div>
+                    </td>
+                    <td>
+                      <span className={`adm-fb-pill ${entry.rating}`}>
+                        {entry.rating === 'up' ? <ThumbsUp size={11} /> : <ThumbsDown size={11} />}
+                        <span>{entry.rating === 'up' ? 'Helpful' : 'Needs work'}</span>
+                      </span>
+                    </td>
+                    <td>
+                      <div className="adm-user-name">{entry.displayName}</div>
+                      <div className="adm-user-email">
+                        {maskEmails ? maskEmailAddress(entry.email) : entry.email || '(no email)'}
+                      </div>
+                    </td>
+                    <td style={{ maxWidth: 420, color: entry.note ? 'var(--adm-text)' : 'var(--adm-muted)' }}>
+                      {entry.note || '—'}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap', color: '#64748b' }}>{formatShortTime(entry.updatedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="adm-table-card" aria-label="Participant roster and scores">

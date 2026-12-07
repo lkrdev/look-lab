@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Award,
   BookOpen,
   Check,
@@ -8,16 +9,22 @@ import {
   Circle,
   Clock,
   Code2,
+  Columns,
   Compass,
   Copy,
   Eye,
   ExternalLink,
+  FileText,
   GitBranch,
   Home,
+  List,
   Loader2,
+  Moon,
+  Play,
   RefreshCw,
   RotateCcw,
   Sparkles,
+  Sun,
   Terminal,
   Zap,
 } from 'lucide-react';
@@ -27,10 +34,14 @@ import type {
   LabDefinitionSpec,
   LabId,
   LabProgramSpec,
+  LayoutMode,
   LearnerContext,
   PersistedProgress,
   PortalView,
+  QuizResultRecord,
   RolePreviewMode,
+  TaskFeedbackRecord,
+  ThemeMode,
   VerificationResult,
   WorkflowMode,
 } from '../schema/labSpec';
@@ -48,14 +59,17 @@ import {
   recordPortalHeartbeat,
   saveLearnerProgress,
 } from '../services/progressStore';
-import { getProgramSpec, hydrateBakedSpec } from '../services/specLoader';
+import { getProgramSpec, getTaskPreviewCriteria, hydrateBakedSpec } from '../services/specLoader';
 import { verifyTask } from '../services/verifierEngine';
 import { ChallengeTaskCard } from './ChallengeTaskCard';
 import { CheckpointCard } from './CheckpointCard';
 import { ConceptDiagramCard } from './ConceptDiagramCard';
+import { FillCodeCard } from './FillCodeCard';
 import { HomeView } from './HomeView';
 import { HowItWorksView } from './HowItWorksView';
+import { QuizCard } from './QuizCard';
 import { RichText } from './RichText';
+import { TaskFeedbackBar } from './TaskFeedbackBar';
 
 hydrateBakedSpec(BAKED_PROGRAM_SPEC, BAKED_CHECKPOINTS_B64);
 
@@ -155,6 +169,13 @@ export const App: React.FC = () => {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const [previewRoleTick, setPreviewRoleTick] = useState(0);
+  const [copiedVideoUrl, setCopiedVideoUrl] = useState<string | null>(null);
+
+  const theme: ThemeMode = progress.preferredTheme ?? 'light';
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   const interpolate = useCallback(
     (raw: string) => interpolateTemplate(raw, learner, spec),
@@ -249,6 +270,27 @@ export const App: React.FC = () => {
     }
   }, [activeView, activeLab]);
 
+  const effectiveLayoutMode: LayoutMode =
+    progress.preferredLayoutMode ?? activeLab?.layoutMode ?? spec.branding.defaultLayoutMode ?? 'scrolling';
+
+  useEffect(() => {
+    if (!activeLab || !bridge || !learner) return;
+    const idsToRecord =
+      effectiveLayoutMode === 'stepped'
+        ? [activeTaskId || activeLab.tasks[0]?.id].filter(Boolean)
+        : activeLab.tasks.map((t) => t.id);
+    const existing = progress.openedTasks ?? {};
+    const missing = idsToRecord.filter((id) => !existing[id]);
+    if (missing.length === 0) return;
+
+    const now = new Date().toISOString();
+    const nextOpened = { ...existing };
+    for (const id of missing) nextOpened[id] = now;
+    const updated: PersistedProgress = { ...progress, openedTasks: nextOpened };
+    setProgress(updated);
+    void saveLearnerProgress(bridge, updated, spec.branding.artifactNamespace).catch(() => {});
+  }, [activeLab, activeTaskId, effectiveLayoutMode, bridge, learner, progress, spec.branding.artifactNamespace]);
+
   const activeLabScore = useMemo(() => {
     if (!activeLab) return null;
     const coreTasks = activeLab.tasks.filter((t) => t.tier !== 'stretch');
@@ -299,6 +341,41 @@ export const App: React.FC = () => {
     await saveLearnerProgress(bridge, updated, spec.branding.artifactNamespace);
   };
 
+  const handleToggleTheme = async () => {
+    const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    const updated: PersistedProgress = { ...progress, preferredTheme: nextTheme };
+    setProgress(updated);
+    if (bridge) {
+      await saveLearnerProgress(bridge, updated, spec.branding.artifactNamespace);
+    }
+  };
+
+  const handleLayoutModeChange = async (mode: LayoutMode) => {
+    const updated: PersistedProgress = { ...progress, preferredLayoutMode: mode };
+    setProgress(updated);
+    if (bridge) {
+      await saveLearnerProgress(bridge, updated, spec.branding.artifactNamespace);
+    }
+  };
+
+  const handleQuizComplete = async (_quizId: string, result: QuizResultRecord) => {
+    const nextQuizzes = { ...(progress.quizResults ?? {}), [_quizId]: result };
+    const updated: PersistedProgress = { ...progress, quizResults: nextQuizzes };
+    setProgress(updated);
+    if (bridge) {
+      await saveLearnerProgress(bridge, updated, spec.branding.artifactNamespace);
+    }
+  };
+
+  const handleSaveTaskFeedback = async (taskId: string, record: TaskFeedbackRecord) => {
+    const nextFeedback = { ...(progress.taskFeedback ?? {}), [taskId]: record };
+    const updated: PersistedProgress = { ...progress, taskFeedback: nextFeedback };
+    setProgress(updated);
+    if (bridge) {
+      await saveLearnerProgress(bridge, updated, spec.branding.artifactNamespace);
+    }
+  };
+
   const handleLoadBenchmarkWidget = useCallback(
     async (widgetId: string) => {
       const widget = spec.liveWidgets?.[widgetId];
@@ -323,7 +400,11 @@ export const App: React.FC = () => {
     try {
       const freshLearner = await fetchLearnerContext(bridge, spec.looker).catch(() => learner);
       setLearner(freshLearner);
-      const res = await verifyTask(taskId, bridge, freshLearner, { spec });
+      const res = await verifyTask(taskId, bridge, freshLearner, {
+        spec,
+        progress,
+        openedAt: progress.openedTasks?.[taskId],
+      });
       setResultsByTask((prev) => ({ ...prev, [taskId]: res }));
 
       const refreshedAfter = await fetchLearnerContext(bridge, spec.looker).catch(() => freshLearner);
@@ -365,6 +446,8 @@ export const App: React.FC = () => {
     const clean = createDefaultProgress(learner.userId);
     clean.preferredWorkflowMode = workflowMode;
     clean.rolePreview = progress.rolePreview;
+    clean.preferredTheme = progress.preferredTheme;
+    clean.preferredLayoutMode = progress.preferredLayoutMode;
     setProgress(clean);
     setResultsByTask({});
     setConfirmReset(false);
@@ -386,6 +469,10 @@ export const App: React.FC = () => {
 
   const scrollToTask = (taskId: string) => {
     setActiveTaskId(taskId);
+    if (effectiveLayoutMode === 'stepped') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const el = document.getElementById(`task-${taskId}`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -622,6 +709,138 @@ export const App: React.FC = () => {
           </div>
         );
 
+      case 'fill_code':
+        return (
+          <FillCodeCard
+            key={idx}
+            title={interpolate(block.title)}
+            language={block.language}
+            template={interpolate(block.template)}
+            blanks={block.blanks}
+            copyLabel={block.copyLabel}
+            helperText={block.helperText ? interpolate(block.helperText) : undefined}
+            onCopy={(txt) => bridge?.copyText(txt) ?? Promise.resolve(false)}
+          />
+        );
+
+      case 'quiz':
+        return (
+          <QuizCard
+            key={idx}
+            quizId={block.quizId}
+            title={interpolate(block.title)}
+            subtitle={block.subtitle ? interpolate(block.subtitle) : undefined}
+            difficulty={block.difficulty}
+            passingScorePct={block.passingScorePct}
+            questions={block.questions.map((q) => ({
+              ...q,
+              prompt: interpolate(q.prompt),
+              options: q.options.map((o) => interpolate(o)),
+              hint: q.hint ? interpolate(q.hint) : undefined,
+              explanation: interpolate(q.explanation),
+              sourceTitle: q.sourceTitle ? interpolate(q.sourceTitle) : undefined,
+              sourceUrl: q.sourceUrl ? interpolate(q.sourceUrl) : undefined,
+            }))}
+            savedResult={progress.quizResults?.[block.quizId]}
+            onComplete={handleQuizComplete}
+            onOpenUrl={(href, external) => bridge?.openUrl(href, external)}
+          />
+        );
+
+      case 'video_cards':
+        return (
+          <div key={idx} className="ql-video-section">
+            {block.title && <h3 className="ql-subblock-title">{interpolate(block.title)}</h3>}
+            <div className="ql-video-grid">
+              {block.items.map((item, vIdx) => {
+                const safeUrl = interpolate(item.url);
+                const isHttps = safeUrl.startsWith('https://');
+                const isCopied = copiedVideoUrl === safeUrl;
+                return (
+                  <div key={vIdx} className="ql-video-card">
+                    <div className="ql-video-thumb">
+                      <span className="ql-video-play-badge" aria-hidden="true">
+                        <Play size={16} />
+                      </span>
+                      {item.badge && <span className="ql-video-badge">{interpolate(item.badge)}</span>}
+                      {item.duration && <span className="ql-video-duration">{item.duration}</span>}
+                    </div>
+                    <div className="ql-video-body">
+                      <div className="ql-video-title">{interpolate(item.title)}</div>
+                      {item.description && <p className="ql-video-desc">{interpolate(item.description)}</p>}
+                      <div className="ql-video-actions">
+                        {isHttps && (
+                          <button
+                            type="button"
+                            className="ql-action-pill compact"
+                            onClick={() => bridge?.openUrl(safeUrl, true)}
+                          >
+                            <span>Watch video</span>
+                            <ExternalLink size={11} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="ql-link-btn"
+                          onClick={async () => {
+                            const ok = await (bridge?.copyText(safeUrl) ?? Promise.resolve(false));
+                            if (ok) {
+                              setCopiedVideoUrl(safeUrl);
+                              window.setTimeout(() => setCopiedVideoUrl((cur) => (cur === safeUrl ? null : cur)), 1600);
+                            }
+                          }}
+                        >
+                          {isCopied ? 'Link copied!' : 'Copy link'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+
+      case 'glossary':
+        return (
+          <div key={idx} className="ql-glossary-section">
+            <div className="ql-glossary-eyebrow">{interpolate(block.title || 'Key Terms')}</div>
+            <div className="ql-glossary-grid">
+              {block.items.map((item, gIdx) => (
+                <div key={gIdx} className="ql-glossary-card">
+                  <div className="ql-glossary-term">{interpolate(item.term)}</div>
+                  <div className="ql-glossary-def">
+                    <RichText text={interpolate(item.definition)} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'official_source':
+        return (
+          <div key={idx} className="ql-official-source">
+            <span className="ql-official-source-label">
+              <FileText size={13} />
+              <span>{interpolate(block.title || 'Official Looker documentation')}:</span>
+            </span>
+            <div className="ql-links-row inline" style={{ margin: 0 }}>
+              {block.links.map((item, sIdx) => (
+                <button
+                  key={sIdx}
+                  type="button"
+                  className="ql-action-pill compact"
+                  onClick={() => bridge?.openUrl(interpolate(item.href), item.external ?? true)}
+                >
+                  <span>{interpolate(item.label)}</span>
+                  <ExternalLink size={11} />
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+
       case 'live_widget': {
         const widget = spec.liveWidgets?.[block.widgetId];
         if (!widget) return null;
@@ -787,7 +1006,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="ql-shell">
+    <div className="ql-shell" data-theme={theme}>
       <aside className="ql-sidebar">
         <button type="button" className="ql-brand-row" onClick={() => setActiveView('home')}>
           <div className="ql-brand-badge">
@@ -963,6 +1182,15 @@ export const App: React.FC = () => {
         )}
 
         <div className="ql-sidebar-footer">
+          <button
+            type="button"
+            className="ql-theme-btn"
+            onClick={handleToggleTheme}
+            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
+          >
+            {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}
+            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
           {!confirmReset ? (
             <button type="button" className="ql-link-btn" onClick={() => setConfirmReset(true)}>
               <RotateCcw size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} />
@@ -1055,43 +1283,84 @@ export const App: React.FC = () => {
                 )}
               </p>
 
-              {spec.branding.authoringTracks?.enabled &&
-                activeLab.tasks.some((t) => t.supportsWorkflowToggle) && (
-                  <div className="ql-mode-bar">
-                    <span className="ql-mode-label">Authoring Track:</span>
-                    <div className="ql-segmented" role="tablist" aria-label="LookML Authoring Track">
+              <div className="ql-hero-controls">
+                {spec.branding.authoringTracks?.enabled &&
+                  activeLab.tasks.some((t) => t.supportsWorkflowToggle) && (
+                    <div className="ql-mode-bar">
+                      <span className="ql-mode-label">Authoring Track:</span>
+                      <div className="ql-segmented" role="tablist" aria-label="LookML Authoring Track">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={workflowMode === 'web_ide'}
+                          className={workflowMode === 'web_ide' ? 'active' : ''}
+                          onClick={() => handleModeChange('web_ide')}
+                        >
+                          <Code2 size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                          {spec.branding.authoringTracks.primaryLabel}
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={workflowMode === 'antigravity_cli'}
+                          className={workflowMode === 'antigravity_cli' ? 'active' : ''}
+                          onClick={() => handleModeChange('antigravity_cli')}
+                        >
+                          <Terminal size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                          {spec.branding.authoringTracks.secondaryLabel}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                {activeLab.tasks.length > 1 && (
+                  <div className="ql-mode-bar layout-only">
+                    <span className="ql-mode-label">View:</span>
+                    <div className="ql-segmented" role="tablist" aria-label="Lab Layout Mode">
                       <button
                         type="button"
                         role="tab"
-                        aria-selected={workflowMode === 'web_ide'}
-                        className={workflowMode === 'web_ide' ? 'active' : ''}
-                        onClick={() => handleModeChange('web_ide')}
+                        aria-selected={effectiveLayoutMode === 'stepped'}
+                        className={effectiveLayoutMode === 'stepped' ? 'active' : ''}
+                        onClick={() => handleLayoutModeChange('stepped')}
                       >
-                        <Code2 size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                        {spec.branding.authoringTracks.primaryLabel}
+                        <Columns size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                        Focused Step
                       </button>
                       <button
                         type="button"
                         role="tab"
-                        aria-selected={workflowMode === 'antigravity_cli'}
-                        className={workflowMode === 'antigravity_cli' ? 'active' : ''}
-                        onClick={() => handleModeChange('antigravity_cli')}
+                        aria-selected={effectiveLayoutMode === 'scrolling'}
+                        className={effectiveLayoutMode === 'scrolling' ? 'active' : ''}
+                        onClick={() => handleLayoutModeChange('scrolling')}
                       >
-                        <Terminal size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                        {spec.branding.authoringTracks.secondaryLabel}
+                        <List size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                        All Tasks
                       </button>
                     </div>
                   </div>
                 )}
+              </div>
             </header>
 
             {(() => {
-              const coreTasks = activeLab.tasks.filter((t) => t.tier !== 'stretch');
-              const stretchTasks = activeLab.tasks.filter((t) => t.tier === 'stretch');
+              const allLabTasks = activeLab.tasks;
+              const coreTasks = allLabTasks.filter((t) => t.tier !== 'stretch');
+              const stretchTasks = allLabTasks.filter((t) => t.tier === 'stretch');
+              const findRefresher = (refId?: string) => {
+                if (!refId) return null;
+                for (const l of visibleLabs) {
+                  const found = l.tasks.find((t) => t.id === refId);
+                  if (found) return { lab: l, task: found };
+                }
+                return null;
+              };
+
               const renderTaskCard = (task: (typeof activeLab.tasks)[number]) => {
                 const latestRes = resultsByTask[task.id];
                 const isPersisted = Boolean(progress.completedTasks[task.id]);
                 const isStretch = task.tier === 'stretch';
+                const refresher = findRefresher(task.refresherTaskId);
                 return (
                   <section
                     key={task.id}
@@ -1102,12 +1371,25 @@ export const App: React.FC = () => {
                       <div>
                         <div className="ql-task-num">
                           {task.numberLabel} · {task.durationLabel}
+                          {task.stepKind === 'reading' ? ' · Concept Reading' : ''}
                           {isStretch ? ' · Optional Stretch Challenge' : ''}
                         </div>
                         <h2 className="ql-task-title">{interpolate(task.title)}</h2>
                         <p className="ql-task-obj">
                           <RichText text={interpolate(task.objective)} />
                         </p>
+                        {refresher && (
+                          <div className="ql-refresher-row">
+                            <span>Optional refresher:</span>
+                            <button
+                              type="button"
+                              className="ql-link-btn"
+                              onClick={() => openLabAndTask(refresher.lab.id, refresher.task.id)}
+                            >
+                              {refresher.task.numberLabel}: {interpolate(refresher.task.title)}
+                            </button>
+                          </div>
+                        )}
                       </div>
                       <span className={`ql-task-pts ${isStretch ? 'stretch' : ''}`}>
                         {isStretch ? 'Bonus Badge' : `${task.points} pts`}
@@ -1124,11 +1406,70 @@ export const App: React.FC = () => {
                       isPersistedComplete={isPersisted}
                       isRunning={Boolean(runningTaskIds[task.id])}
                       latestResult={latestRes}
+                      previewCriteria={getTaskPreviewCriteria(task.id)}
                       onRunCheck={() => handleRunCheck(task.id)}
+                      onOpenUrl={(href, external) => bridge?.openUrl(href, external)}
+                    />
+
+                    <TaskFeedbackBar
+                      taskId={task.id}
+                      feedback={progress.taskFeedback?.[task.id]}
+                      onSave={handleSaveTaskFeedback}
                     />
                   </section>
                 );
               };
+
+              if (effectiveLayoutMode === 'stepped') {
+                const currentIdx = Math.max(
+                  0,
+                  allLabTasks.findIndex((t) => t.id === activeTaskId)
+                );
+                const currentTask = allLabTasks[currentIdx] ?? allLabTasks[0];
+                const prevTask = currentIdx > 0 ? allLabTasks[currentIdx - 1] : null;
+                const nextTask = currentIdx < allLabTasks.length - 1 ? allLabTasks[currentIdx + 1] : null;
+
+                return (
+                  <>
+                    {currentTask && renderTaskCard(currentTask)}
+                    {allLabTasks.length > 1 && (
+                      <div className="ql-step-nav-bar">
+                        <div>
+                          {prevTask && (
+                            <button
+                              type="button"
+                              className="ql-secondary-btn"
+                              onClick={() => scrollToTask(prevTask.id)}
+                            >
+                              <ArrowLeft size={14} />
+                              <span>
+                                Previous: {prevTask.numberLabel}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                        <span className="ql-step-nav-counter">
+                          Step {currentIdx + 1} of {allLabTasks.length}
+                        </span>
+                        <div>
+                          {nextTask && (
+                            <button
+                              type="button"
+                              className="ql-check-btn"
+                              onClick={() => scrollToTask(nextTask.id)}
+                            >
+                              <span>
+                                Next: {interpolate(nextTask.title)}
+                              </span>
+                              <ArrowRight size={14} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              }
 
               return (
                 <>

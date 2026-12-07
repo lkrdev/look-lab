@@ -633,6 +633,56 @@ body {
   animation: admSpin 0.9s linear infinite;
 }
 
+.adm-funnel-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.adm-funnel-fb-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.adm-fb-mini,
+.adm-fb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.adm-fb-mini.up,
+.adm-fb-pill.up {
+  background: var(--adm-green-bg);
+  color: var(--adm-green);
+}
+
+.adm-fb-mini.down,
+.adm-fb-pill.down {
+  background: var(--adm-amber-bg);
+  color: var(--adm-amber);
+}
+
+.adm-feedback-section {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.adm-feedback-totals {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 @keyframes admSpin {
   from {
     transform: rotate(0deg);

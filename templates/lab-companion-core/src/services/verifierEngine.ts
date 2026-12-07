@@ -4,13 +4,14 @@ import type {
   FieldRequirementSpec,
   LabProgramSpec,
   LearnerContext,
+  PersistedProgress,
   QueryAssertionSpec,
   SubcheckResult,
   TaskCheckpointSpec,
   VerificationResult,
 } from '../schema/labSpec';
 import { withWorkspace, type LookerBridge } from './lookerApi';
-import { getProgramSpec, getTaskCheckpoint } from './specLoader';
+import { deriveCheckpointPreviewCriteria, getProgramSpec, getTaskCheckpoint } from './specLoader';
 
 interface ExploreFieldMeta {
   name?: string;
@@ -69,6 +70,8 @@ interface RawDashboardDetail {
   id?: string | number;
   title?: string;
   lookml_link_id?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
   dashboard_filters?: Array<{ id?: string | number; name?: string; dimension?: string }>;
   dashboard_elements?: Array<{
     id?: string | number;
@@ -77,12 +80,16 @@ interface RawDashboardDetail {
     note_text?: string | null;
     body_text?: string | null;
     extension_id?: string;
+    query?: { vis_config?: { type?: string } };
+    result_maker?: { vis_config?: { type?: string }; query?: { vis_config?: { type?: string } } };
   }>;
 }
 
 interface RawLookDetail {
   id?: string | number;
   title?: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   query?: {
     model?: string;
     view?: string;
@@ -97,6 +104,8 @@ interface RawAgentItem {
   id?: string;
   name?: string;
   deleted?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
   created_by_user_id?: string | number;
   context?: { instructions?: string };
   sources?: Array<{ model?: string; explore?: string }>;
@@ -107,6 +116,14 @@ interface RawAgentItem {
     is_active?: boolean;
     questions?: string[];
   }>;
+}
+
+export function isCreatedAfter(timestamp: string | null | undefined, openedAt?: string): boolean {
+  if (!openedAt || !timestamp) return true;
+  const tsMs = Date.parse(timestamp);
+  const openMs = Date.parse(openedAt);
+  if (Number.isNaN(tsMs) || Number.isNaN(openMs)) return true;
+  return tsMs >= openMs - 5000;
 }
 
 function buildResult(subchecks: SubcheckResult[], passSummary: string, failSummary: string): VerificationResult {
@@ -376,6 +393,9 @@ async function runSingleCheck(
     exploreCache: Map<string, ExploreMetaResponse>;
     validationPassed: boolean;
     allPreviousPassed: boolean;
+    progress?: PersistedProgress;
+    openedAt?: string;
+    initialWorkspaceId?: string;
   }
 ): Promise<{ subchecks: SubcheckResult[]; stop?: boolean; validationPassed?: boolean }> {
   const { spec, bridge, learner, customVerifiers, exploreCache } = ctx;
@@ -392,7 +412,67 @@ async function runSingleCheck(
     return exp;
   };
 
+  const attachHints = (subchecks: SubcheckResult[]): SubcheckResult[] => {
+    if (!check.showMeWhere && !check.showMeHref) return subchecks;
+    return subchecks.map((sc) => ({
+      ...sc,
+      ...(check.showMeWhere && !sc.showMeWhere ? { showMeWhere: check.showMeWhere } : {}),
+      ...(check.showMeHref && !sc.showMeHref ? { showMeHref: check.showMeHref } : {}),
+    }));
+  };
+
+  const withHints = (res: { subchecks: SubcheckResult[]; stop?: boolean; validationPassed?: boolean }) => ({
+    ...res,
+    subchecks: attachHints(res.subchecks),
+  });
+
   switch (check.type) {
+    case 'dev_mode': {
+      let ws = ctx.initialWorkspaceId;
+      if (!ws) {
+        try {
+          const sess = await bridge.rawRequest<{ workspace_id?: string }>('GET', '/session');
+          ws = String(sess?.workspace_id ?? '').trim();
+        } catch {
+          ws = learner.workspaceId;
+        }
+      }
+      const inDev = ws === 'dev';
+      return withHints({
+        subchecks: [
+          {
+            id: check.id ?? 'dev_mode',
+            label: check.label ?? 'Development Mode is ON',
+            passed: inDev,
+            detail: inDev
+              ? 'Looker session is active in Development Mode.'
+              : check.failDetail ?? 'Toggle Main menu (☰) -> Development mode ON in Looker, then re-check.',
+          },
+        ],
+        stop: !inDev && Boolean(check.stopOnFail),
+      });
+    }
+
+    case 'knowledge_check': {
+      const minPct = check.minScorePct ?? 80;
+      const rec = ctx.progress?.quizResults?.[check.quizId];
+      const passed = Boolean(rec && rec.scorePct >= minPct);
+      return withHints({
+        subchecks: [
+          {
+            id: check.id ?? `knowledge_${check.quizId}`,
+            label: check.label ?? `Comprehension check passed (>= ${minPct}%)`,
+            passed,
+            detail: rec
+              ? passed
+                ? `Scored ${rec.correctCount}/${rec.totalCount} (${rec.scorePct}%).`
+                : `Latest score: ${rec.correctCount}/${rec.totalCount} (${rec.scorePct}%). Reach ${minPct}% above to pass.`
+              : check.failDetail ?? 'Answer the comprehension check above before verifying this step.',
+          },
+        ],
+      });
+    }
+
     case 'dev_branch': {
       const projectId = check.projectId ?? spec.looker.projectId;
       const disallowed = new Set((check.disallowBranches ?? ['master', 'main', 'solution']).map((b) => b.toLowerCase()));
@@ -657,12 +737,15 @@ async function runSingleCheck(
 
       if (sources.includes('alerts')) {
         try {
-          const alerts = await bridge.rawRequest<Array<{ id?: string; disabled?: boolean; owner_id?: string | number }>>(
-            'GET',
-            '/alerts/search'
-          );
+          const alerts = await bridge.rawRequest<
+            Array<{ id?: string; disabled?: boolean; owner_id?: string | number; created_at?: string }>
+          >('GET', '/alerts/search');
           const count = (Array.isArray(alerts) ? alerts : []).filter(
-            (a) => a && !a.disabled && (!enforceOwner || String(a.owner_id ?? '') === String(learner.userId))
+            (a) =>
+              a &&
+              !a.disabled &&
+              (!enforceOwner || String(a.owner_id ?? '') === String(learner.userId)) &&
+              (!check.requireAfterStepOpened || isCreatedAfter(a.created_at, ctx.openedAt))
           ).length;
           if (count > 0) {
             matchedCount += 1;
@@ -676,13 +759,14 @@ async function runSingleCheck(
       if (sources.includes('schedules')) {
         try {
           const plans = await bridge.rawRequest<
-            Array<{ id?: string | number; enabled?: boolean; user_id?: string | number }>
+            Array<{ id?: string | number; enabled?: boolean; user_id?: string | number; created_at?: string; updated_at?: string }>
           >('GET', '/scheduled_plans/search', enforceOwner ? { user_id: String(learner.userId) } : undefined);
           const count = (Array.isArray(plans) ? plans : []).filter(
             (p) =>
               p &&
               p.enabled !== false &&
-              (!enforceOwner || !p.user_id || String(p.user_id) === String(learner.userId))
+              (!enforceOwner || !p.user_id || String(p.user_id) === String(learner.userId)) &&
+              (!check.requireAfterStepOpened || isCreatedAfter(p.updated_at || p.created_at, ctx.openedAt))
           ).length;
           if (count > 0) {
             matchedCount += 1;
@@ -695,11 +779,15 @@ async function runSingleCheck(
 
       if (sources.includes('personal_dashboards') && learner.personalFolderId) {
         try {
-          const dashes = await bridge.rawRequest<Array<{ id?: string | number; deleted?: boolean }>>(
-            'GET',
-            `/folders/${learner.personalFolderId}/dashboards`
-          );
-          const count = (Array.isArray(dashes) ? dashes : []).filter((d) => d && !d.deleted).length;
+          const dashes = await bridge.rawRequest<
+            Array<{ id?: string | number; deleted?: boolean; created_at?: string; updated_at?: string }>
+          >('GET', `/folders/${learner.personalFolderId}/dashboards`);
+          const count = (Array.isArray(dashes) ? dashes : []).filter(
+            (d) =>
+              d &&
+              !d.deleted &&
+              (!check.requireAfterStepOpened || isCreatedAfter(d.updated_at || d.created_at, ctx.openedAt))
+          ).length;
           if (count > 0) {
             matchedCount += 1;
             foundParts.push(`${count} Dashboard(s) in Personal Folder`);
@@ -843,10 +931,9 @@ async function runSingleCheck(
           stop: true,
         };
       }
-      const dashes = await bridge.rawRequest<Array<{ id?: string | number; title?: string; deleted?: boolean }>>(
-        'GET',
-        `/folders/${learner.personalFolderId}/dashboards`
-      );
+      const dashes = await bridge.rawRequest<
+        Array<{ id?: string | number; title?: string; deleted?: boolean; created_at?: string; updated_at?: string }>
+      >('GET', `/folders/${learner.personalFolderId}/dashboards`);
       const activeDashes = (Array.isArray(dashes) ? dashes : []).filter((d) => d && !d.deleted && d.id);
       const excludeLinks = new Set(
         (check.excludeLookmlLinkIds ?? [spec.looker.starterLookmlDashboardId ?? '']).filter(Boolean)
@@ -854,9 +941,18 @@ async function runSingleCheck(
       const excludeExt = check.excludeInlineExtensions !== false;
       const minVis = check.minVisTiles ?? 2;
       const requireExtra = check.requireFilterOrTextOrNote !== false;
+      const reqVisTypes = (check.requiredVisTypes ?? []).map((v) => String(v).trim().toLowerCase()).filter(Boolean);
 
-      let completeDash: { id: string; title: string; visCount: number; extras: string } | null = null;
-      let partialDash: { title: string; visCount: number; hasFilterOrContext: boolean } | null = null;
+      let completeDash: { id: string; title: string; visCount: number; extras: string; foundVisTypes: string[] } | null =
+        null;
+      let partialDash: {
+        title: string;
+        visCount: number;
+        hasFilterOrContext: boolean;
+        foundVisTypes: string[];
+        missingVisTypes: string[];
+      } | null = null;
+      let sawOlderOnly = false;
 
       for (const d of activeDashes.slice(0, 15)) {
         try {
@@ -868,15 +964,34 @@ async function runSingleCheck(
           if (excludeExt && isOnlyExtension) continue;
           if (detail?.lookml_link_id && excludeLinks.has(detail.lookml_link_id)) continue;
 
+          if (check.requireAfterStepOpened) {
+            const stamp = detail?.updated_at || detail?.created_at || d.updated_at || d.created_at;
+            if (!isCreatedAfter(stamp, ctx.openedAt)) {
+              sawOlderOnly = true;
+              continue;
+            }
+          }
+
           const visElements = elements.filter(
             (el) => el && el.type !== 'text' && el.type !== 'extension' && !String(el.extension_id ?? '').startsWith('db::')
           );
+          const foundVisTypesSet = new Set<string>();
+          for (const el of visElements) {
+            const vt =
+              el?.query?.vis_config?.type ??
+              el?.result_maker?.vis_config?.type ??
+              el?.result_maker?.query?.vis_config?.type;
+            if (vt) foundVisTypesSet.add(String(vt).trim().toLowerCase());
+          }
+          const foundVisTypes = Array.from(foundVisTypesSet);
+          const missingVisTypes = reqVisTypes.filter((rt) => !foundVisTypesSet.has(rt));
+
           const hasTextTile = elements.some((el) => el?.type === 'text' || Boolean(String(el?.body_text ?? '').trim()));
           const hasNote = elements.some((el) => Boolean(String(el?.note_text ?? '').trim()));
           const filterCount = Array.isArray(detail?.dashboard_filters) ? detail.dashboard_filters.length : 0;
           const hasFilterOrContext = filterCount > 0 || hasTextTile || hasNote;
 
-          if (visElements.length >= minVis && (!requireExtra || hasFilterOrContext)) {
+          if (visElements.length >= minVis && (!requireExtra || hasFilterOrContext) && missingVisTypes.length === 0) {
             const extras: string[] = [];
             if (filterCount > 0) extras.push(`${filterCount} dashboard filter(s)`);
             if (hasTextTile) extras.push('Text context tile');
@@ -886,6 +1001,7 @@ async function runSingleCheck(
               title: String(detail.title ?? d.title ?? 'Personal Dashboard'),
               visCount: visElements.length,
               extras: extras.join(', ') || 'Verified',
+              foundVisTypes,
             };
             break;
           }
@@ -894,6 +1010,8 @@ async function runSingleCheck(
               title: String(detail?.title ?? d.title ?? 'Personal Dashboard'),
               visCount: visElements.length,
               hasFilterOrContext,
+              foundVisTypes,
+              missingVisTypes,
             };
           }
         } catch {
@@ -910,7 +1028,9 @@ async function runSingleCheck(
             ? `Found "${completeDash.title}" (/dashboards/${completeDash.id}) with ${completeDash.visCount} visualization tile(s).`
             : partialDash
               ? `Found "${partialDash.title}" with ${partialDash.visCount} visualization tile(s). Add at least ${minVis} tiles and click Save.`
-              : `No user-built dashboard found in Personal Folder #${learner.personalFolderId} yet. Click "+ Create" -> "Dashboard", add >= ${minVis} visualizations, and click Save.`,
+              : sawOlderOnly
+                ? 'Found older dashboards in your Personal Folder, but none created/updated since opening this step. Create or update your dashboard now and click Save.'
+                : `No user-built dashboard found in Personal Folder #${learner.personalFolderId} yet. Click "+ Create" -> "Dashboard", add >= ${minVis} visualizations, and click Save.`,
         },
       ];
       if (requireExtra) {
@@ -921,6 +1041,19 @@ async function runSingleCheck(
           detail: completeDash
             ? `Verified: ${completeDash.extras}.`
             : 'In Edit dashboard mode, add a Markdown header (Add -> Text) and/or wire an interactive filter (Filters -> Add Filter), then click Save.',
+        });
+      }
+      if (reqVisTypes.length > 0) {
+        const visOk = Boolean(completeDash || (partialDash && partialDash.missingVisTypes.length === 0));
+        subchecks.push({
+          id: 'scratch_dash_vis_types',
+          label: `Includes required visualization types (${reqVisTypes.join(', ')})`,
+          passed: visOk,
+          detail: completeDash
+            ? `Found chart types: ${completeDash.foundVisTypes.join(', ')}.`
+            : partialDash
+              ? `Missing chart type(s): ${partialDash.missingVisTypes.join(', ')} (found: ${partialDash.foundVisTypes.join(', ') || 'none'}).`
+              : `Create a dashboard containing ${reqVisTypes.join(' and ')} tiles.`,
         });
       }
       return { subchecks };
@@ -945,22 +1078,29 @@ async function runSingleCheck(
       const minPivots = check.minPivots ?? 1;
       const reqDyn = check.requireDynamicFields !== false;
 
-      const looks = await bridge.rawRequest<Array<{ id?: string | number; title?: string; deleted?: boolean }>>(
-        'GET',
-        `/folders/${learner.personalFolderId}/looks`
-      );
+      const looks = await bridge.rawRequest<
+        Array<{ id?: string | number; title?: string; deleted?: boolean; created_at?: string; updated_at?: string }>
+      >('GET', `/folders/${learner.personalFolderId}/looks`);
       const activeLooks = (Array.isArray(looks) ? looks : []).filter((l) => l && !l.deleted && l.id);
 
       let matchedLook: { id: string; title: string; pivots: string[] } | null = null;
       let sawPivotOnly = false;
       let sawCalcOnly = false;
       let anyTargetLook = false;
+      let sawOlderOnly = false;
 
       for (const l of activeLooks.slice(0, 15)) {
         try {
           const detail = await bridge.rawRequest<RawLookDetail>('GET', `/looks/${l.id}`);
           const q = detail?.query;
           if (!q || q.model !== targetModel || q.view !== targetExplore) continue;
+          if (check.requireAfterStepOpened) {
+            const stamp = detail?.updated_at || detail?.created_at || l.updated_at || l.created_at;
+            if (!isCreatedAfter(stamp, ctx.openedAt)) {
+              sawOlderOnly = true;
+              continue;
+            }
+          }
           anyTargetLook = true;
           const pivots = Array.isArray(q.pivots) ? q.pivots.filter(Boolean) : [];
           const hasCalc = hasDynamicFields(q.dynamic_fields);
@@ -997,7 +1137,9 @@ async function runSingleCheck(
                   ? 'Found a Look with a custom calculation, but no pivoted dimension yet. Pivot a dimension and save the Look.'
                   : anyTargetLook
                     ? 'Found a Look on the target Explore, but it does not satisfy all required pivot/calculation/field criteria.'
-                    : `No Look on ${check.exploreLabel || `${targetModel}/${targetExplore}`} found in Personal Folder #${learner.personalFolderId} yet.`,
+                    : sawOlderOnly
+                      ? `Found older Looks on ${check.exploreLabel || `${targetModel}/${targetExplore}`}, but none created/updated since opening this step.`
+                      : `No Look on ${check.exploreLabel || `${targetModel}/${targetExplore}`} found in Personal Folder #${learner.personalFolderId} yet.`,
           },
         ],
       };
@@ -1074,11 +1216,19 @@ async function runSingleCheck(
             : 'Scroll to "Verified queries" in your Agent editor, click "Add verified query", and click Save on your Agent.',
       });
 
-      const convs = await bridge.rawRequest<Array<{ id?: string; deleted?: boolean }>>('GET', '/conversations/search', {
-        agent_id: String(agent.id),
-        limit: '20',
-      });
-      const activeConvs = (Array.isArray(convs) ? convs : []).filter((c) => !c.deleted);
+      const convs = await bridge.rawRequest<Array<{ id?: string; deleted?: boolean; created_at?: string; updated_at?: string }>>(
+        'GET',
+        '/conversations/search',
+        {
+          agent_id: String(agent.id),
+          limit: '20',
+        }
+      );
+      const activeConvs = (Array.isArray(convs) ? convs : []).filter(
+        (c) =>
+          !c.deleted &&
+          (!check.requireAfterStepOpened || isCreatedAfter(c.updated_at || c.created_at, ctx.openedAt))
+      );
       let totalMessages = 0;
       for (const c of activeConvs.slice(0, 3)) {
         if (!c.id) continue;
@@ -1224,11 +1374,14 @@ export async function verifyTask(
     spec?: LabProgramSpec;
     checkpoint?: TaskCheckpointSpec;
     customVerifiers?: CustomVerifierRegistry;
+    progress?: PersistedProgress;
+    openedAt?: string;
   }
 ): Promise<VerificationResult> {
   const previewMode = typeof window !== 'undefined' ? window.__LOOKLAB_PREVIEW__?.checkpointMode : undefined;
   const spec = options?.spec ?? getProgramSpec();
   const checkpoint = options?.checkpoint ?? getTaskCheckpoint(taskId);
+  const openedAt = options?.openedAt ?? options?.progress?.openedTasks?.[taskId];
 
   if (!checkpoint) {
     return {
@@ -1240,24 +1393,30 @@ export async function verifyTask(
   }
 
   if (previewMode === 'mock_pass') {
+    const criteria = deriveCheckpointPreviewCriteria(checkpoint);
     return buildResult(
-      checkpoint.checks.map((c, idx) => ({
-        id: `mock_${idx}`,
-        label: `Simulated check (${c.type})`,
+      criteria.map((c) => ({
+        id: c.id,
+        label: c.label,
         passed: true,
         detail: 'Mock Simulator: forced PASS state in Local Preview.',
+        ...(c.showMeWhere ? { showMeWhere: c.showMeWhere } : {}),
+        ...(c.showMeHref ? { showMeHref: c.showMeHref } : {}),
       })),
       checkpoint.passSummary,
       checkpoint.failSummary
     );
   }
   if (previewMode === 'mock_fail' || previewMode === 'mock_recheck') {
+    const criteria = deriveCheckpointPreviewCriteria(checkpoint);
     return buildResult(
-      checkpoint.checks.map((c, idx) => ({
-        id: `mock_${idx}`,
-        label: `Simulated check (${c.type})`,
+      criteria.map((c) => ({
+        id: c.id,
+        label: c.label,
         passed: false,
         detail: 'Mock Simulator: forced FAIL state in Local Preview to inspect failure/retained-points UI.',
+        ...(c.showMeWhere ? { showMeWhere: c.showMeWhere } : {}),
+        ...(c.showMeHref ? { showMeHref: c.showMeHref } : {}),
       })),
       checkpoint.passSummary,
       checkpoint.failSummary
@@ -1266,6 +1425,16 @@ export async function verifyTask(
 
   const customVerifiers = options?.customVerifiers ?? CUSTOM_VERIFIERS;
   const targetWorkspace = checkpoint.workspace ?? 'preserve';
+
+  let initialWorkspaceId: string | undefined;
+  if (checkpoint.checks.some((c) => c.type === 'dev_mode')) {
+    try {
+      const sess = await bridge.rawRequest<{ workspace_id?: string }>('GET', '/session');
+      initialWorkspaceId = String(sess?.workspace_id ?? '').trim() || learner.workspaceId;
+    } catch {
+      initialWorkspaceId = learner.workspaceId;
+    }
+  }
 
   return withWorkspace(bridge, targetWorkspace, async () => {
     const subchecks: SubcheckResult[] = [];
@@ -1282,8 +1451,16 @@ export async function verifyTask(
         exploreCache,
         validationPassed,
         allPreviousPassed,
+        progress: options?.progress,
+        openedAt,
+        initialWorkspaceId,
       });
-      subchecks.push(...outcome.subchecks);
+      const enriched = outcome.subchecks.map((sc) => ({
+        ...sc,
+        ...(check.showMeWhere && !sc.showMeWhere ? { showMeWhere: check.showMeWhere } : {}),
+        ...(check.showMeHref && !sc.showMeHref ? { showMeHref: check.showMeHref } : {}),
+      }));
+      subchecks.push(...enriched);
       if (outcome.validationPassed !== undefined) {
         validationPassed = outcome.validationPassed;
       }

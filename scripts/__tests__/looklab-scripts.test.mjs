@@ -452,3 +452,142 @@ test('provision-admin-console audits ALL project models and blocks non-admin exp
   assert.match(runbook, /existing admin-only LookML project/i);
   assert.match(runbook, /--existing-project/);
 });
+
+test('sync-manifest and verify-lab handle fill_code blanks, quizzes, videos, glossary, and new check types', () => {
+  const phaseAbSpec = {
+    schemaVersion: '1.0',
+    branding: {
+      portalTitle: 'Phase AB Test',
+      portalSubtitle: 'Sub',
+      orgName: 'Org',
+      consumerHeroEyebrow: 'C',
+      developerHeroEyebrow: 'D',
+      consumerHeroIntro: 'CI',
+      developerHeroIntro: 'DI',
+      branchPrefix: 'lab/',
+      artifactNamespace: 'phase_ab_ns',
+      defaultLayoutMode: 'stepped',
+    },
+    looker: {
+      projectId: 'proj_ab',
+      modelName: 'model_ab',
+      exploreName: 'exp_ab',
+    },
+    orientation: {
+      includeDeveloperModeGuide: true,
+      consumerSummaryRows: [],
+      developerSummaryRows: [],
+    },
+    labs: [
+      {
+        id: 'dev_lab',
+        track: 'developer',
+        tier: 'core',
+        requiresDeveloper: true,
+        badgeText: 'Dev',
+        shortTitle: 'Dev',
+        title: 'Dev',
+        subtitle: 'Sub',
+        durationLabel: '30m',
+        personaLabel: 'Dev',
+        tasks: [
+          {
+            id: 't_read',
+            labId: 'dev_lab',
+            numberLabel: 'Step 1',
+            title: 'Intro Reading',
+            durationLabel: '5m',
+            points: 40,
+            stepKind: 'reading',
+            objective: 'Learn LookML basics.',
+            blocks: [
+              {
+                kind: 'video_cards',
+                items: [{ title: 'Intro', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }],
+              },
+              {
+                kind: 'glossary',
+                items: [{ term: 'Explore', definition: 'A starting point for queries.' }],
+              },
+              {
+                kind: 'official_source',
+                links: [{ label: 'LookML Docs', href: 'https://cloud.google.com/looker/docs/what-is-lookml', external: true }],
+              },
+              {
+                kind: 'quiz',
+                quizId: 'q_intro',
+                title: 'One question to pass',
+                questions: [
+                  {
+                    id: 'q1',
+                    prompt: 'What does a view file describe?',
+                    options: ['A table or derived table', 'A git remote'],
+                    correctIndex: 0,
+                    explanation: 'A view declares fields for a table or derived table.',
+                    sourceUrl: 'https://docs.looker.com/data-modeling/learning-lookml/what-is-lookml',
+                  },
+                ],
+              },
+            ],
+            checkpoint: {
+              title: 'Check Reading',
+              hint: 'Answer quiz',
+              passSummary: 'OK',
+              failSummary: 'Retry',
+              checks: [{ type: 'knowledge_check', quizId: 'q_intro', minScorePct: 100 }],
+            },
+          },
+          {
+            id: 't_code',
+            labId: 'dev_lab',
+            numberLabel: 'Step 2',
+            title: 'Fill LookML',
+            durationLabel: '10m',
+            points: 60,
+            refresherTaskId: 't_read',
+            objective: 'Complete measure.',
+            blocks: [
+              {
+                kind: 'fill_code',
+                title: 'Measure blank',
+                language: 'lookml',
+                template: 'measure: total_rev {\n  type: {{blank:type}}\n}',
+                blanks: [{ id: 'type', placeholder: 'sum' }],
+              },
+            ],
+            checkpoint: {
+              title: 'Dev Mode + Branch',
+              hint: 'Check',
+              passSummary: 'OK',
+              failSummary: 'Fail',
+              workspace: 'dev',
+              checks: [
+                { type: 'dev_mode', showMeWhere: 'Main menu -> Development mode ON' },
+                { type: 'dev_branch' },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+
+  assert.deepEqual(validateSpecStatic(phaseAbSpec).errors, []);
+
+  const origins = collectExternalOrigins(phaseAbSpec);
+  assert.ok(origins.includes('https://www.youtube.com'));
+  assert.ok(origins.includes('https://cloud.google.com'));
+  assert.ok(origins.includes('https://docs.looker.com'));
+
+  const methods = deriveCoreApiMethods(phaseAbSpec);
+  assert.ok(methods.includes('session'));
+
+  // Catch mismatched blank ID and unknown refresherTaskId
+  const broken = structuredClone(phaseAbSpec);
+  broken.labs[0].tasks[1].refresherTaskId = 'nonexistent_task';
+  broken.labs[0].tasks[1].blocks[0].template = 'measure: x { type: {{blank:missing}} }';
+  const brokenRes = validateSpecStatic(broken);
+  assert.ok(brokenRes.errors.some((e) => e.includes('undeclared blank')));
+  assert.ok(brokenRes.errors.some((e) => e.includes('not used in template')));
+  assert.ok(brokenRes.errors.some((e) => e.includes('unknown refresherTaskId')));
+});

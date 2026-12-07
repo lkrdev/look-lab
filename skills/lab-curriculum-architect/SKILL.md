@@ -38,8 +38,10 @@ Inspect and adapt proven JSON starter blocks from `skills/lab-curriculum-archite
 
 ## Pedagogical Standards
 
-- Open every track with goals/context and a Concept Diagram (`kind: "diagram"`).
+- Open every track with goals/context and a Concept Diagram (`kind: "diagram"`). For multi-step onboarding tracks, use `stepKind: "reading"` steps (`video_cards`, `glossary`, `official_source`, and a 1-question `quiz` comprehension check) linked via `refresherTaskId` to hands-on lab steps, and optionally set `branding.defaultLayoutMode: "stepped"`.
 - **Target ~30–35 mins for 100/100 Core completion** inside a 45-min live slot, starting with an **early-win Task 1 achievable in <5 mins** (for Developer tracks: turn Development mode ON, click **Create Developer Copy**, and confirm `0` LookML errors).
+- **Interactive Fill-in-the-Blank LookML (`fill_code`) & Checkpoint Micro-Hints**: Prefer `kind: "fill_code"` with `{{blank:id}}` placeholders for scaffolded LookML coding exercises and add `showMeWhere` hints on tricky checkpoint checks.
+- **Temporal Verification on Live Instances**: Set `requireAfterStepOpened: true` on Mode A `scratch_dashboard`, `personal_look`, `dashboard_activity`, and `ca_agent` checks when learners may already have older personal content.
 - **Decouple harder/longer challenges** from the 100/100 score using `tier: "stretch"` and `points: 0` on `LabTaskSpec` so fast finishers earn verified Bonus Badges without blocking newcomers from completing 100/100.
 - **Cloud Skills Boost Step Pattern**: Keep `steps.items[]` atomic (1 action per numbered bullet), highlight UI controls with `**bold**` and identifiers with `` `code` ``, use `substeps` or `fields` for multi-field dialogs, and include `expectedOutcome` right before *Check My Progress*.
 - **Single-Location Code Snippets**: Always keep code meant for two separate files or two separate locations inside a file in **separate Copy Cards** (1 Copy Card = 1 paste target).

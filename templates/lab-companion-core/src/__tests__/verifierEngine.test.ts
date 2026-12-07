@@ -6,7 +6,8 @@ import { resolveCheckpointVisualState } from '../components/CheckpointCard';
 import type { LabProgramSpec, LearnerContext } from '../schema/labSpec';
 import { createDefaultProgress, loadLearnerProgress, saveLearnerProgress } from '../services/progressStore';
 import { setRuntimeSpec } from '../services/specLoader';
-import { verifyTask } from '../services/verifierEngine';
+import { deriveCheckpointPreviewCriteria } from '../services/specLoader';
+import { isCreatedAfter, verifyTask } from '../services/verifierEngine';
 
 const ecommerceSpecPath = path.resolve(__dirname, '../../../../examples/ecommerce-workshop/lab-spec.json');
 const ecommerceSpec = JSON.parse(fs.readFileSync(ecommerceSpecPath, 'utf8')) as LabProgramSpec;
@@ -467,5 +468,173 @@ describe('eCommerce Workshop Declarative Parity — Modeler & Bonus Tracks + Wor
         checkedAt: '2026-12-03T00:00:00Z',
       })
     ).toBe('recheck_failed_points_kept');
+  });
+});
+
+describe('Interactive Checks, Temporal Scoping & Preview Criteria', () => {
+  it('checks dev_mode against initial session workspace BEFORE withWorkspace switches to dev', async () => {
+    const prodSessionRes = await verifyTask(
+      'dev_mode_task',
+      {
+        rawRequest: async (method, url) => {
+          if (method === 'GET' && url === '/session') return { workspace_id: 'production' } as never;
+          if (method === 'PATCH' && url === '/session') return {} as never;
+          return {} as never;
+        },
+      },
+      mockDevLearner,
+      {
+        spec: ecommerceSpec,
+        checkpoint: {
+          title: 'Dev Mode Check',
+          hint: 'Turn on Dev Mode',
+          passSummary: 'OK',
+          failSummary: 'Not in dev',
+          workspace: 'dev',
+          checks: [{ type: 'dev_mode', showMeWhere: 'Main menu -> Development mode ON' }],
+        },
+      }
+    );
+    expect(prodSessionRes.passed).toBe(false);
+    expect(prodSessionRes.subchecks[0]?.showMeWhere).toBe('Main menu -> Development mode ON');
+
+    const devSessionRes = await verifyTask(
+      'dev_mode_task',
+      {
+        rawRequest: async (method, url) => {
+          if (method === 'GET' && url === '/session') return { workspace_id: 'dev' } as never;
+          return {} as never;
+        },
+      },
+      mockDevLearner,
+      {
+        spec: ecommerceSpec,
+        checkpoint: {
+          title: 'Dev Mode Check',
+          hint: 'Turn on Dev Mode',
+          passSummary: 'OK',
+          failSummary: 'Not in dev',
+          workspace: 'dev',
+          checks: [{ type: 'dev_mode' }],
+        },
+      }
+    );
+    expect(devSessionRes.passed).toBe(true);
+  });
+
+  it('verifies knowledge_check, requiredVisTypes, requireAfterStepOpened, and derives preview criteria', async () => {
+    const progress = createDefaultProgress('992');
+    progress.openedTasks = { quiz_and_dash: '2026-12-06T12:00:00.000Z' };
+    progress.quizResults = {
+      lookml_intro: {
+        scorePct: 100,
+        correctCount: 1,
+        totalCount: 1,
+        passed: true,
+        completedAt: '2026-12-06T12:01:00.000Z',
+      },
+    };
+
+    const checkpoint = {
+      title: 'Quiz + Fresh Dashboard',
+      hint: 'Pass quiz and create dashboard',
+      passSummary: 'Passed',
+      failSummary: 'Incomplete',
+      workspace: 'preserve' as const,
+      checks: [
+        { type: 'knowledge_check' as const, quizId: 'lookml_intro', minScorePct: 80, showMeWhere: 'Answer the quiz above' },
+        {
+          type: 'scratch_dashboard' as const,
+          minVisTiles: 2,
+          requiredVisTypes: ['looker_column', 'looker_line'],
+          requireAfterStepOpened: true,
+          showMeWhere: 'Create a dashboard with a column and line chart',
+        },
+      ],
+    };
+
+    const preview = deriveCheckpointPreviewCriteria(checkpoint);
+    expect(preview).toHaveLength(4);
+    expect(preview[0]?.showMeWhere).toBe('Answer the quiz above');
+    expect(preview[3]?.id).toBe('scratch_dash_vis_types');
+
+    // Old dashboard from yesterday should be rejected by requireAfterStepOpened
+    const staleRes = await verifyTask(
+      'quiz_and_dash',
+      {
+        rawRequest: async (_m, url) => {
+          if (url === '/folders/18401/dashboards') {
+            return [{ id: '10', title: 'Old Dash', updated_at: '2026-12-05T00:00:00.000Z' }] as never;
+          }
+          if (url === '/dashboards/10') {
+            return {
+              id: '10',
+              title: 'Old Dash',
+              updated_at: '2026-12-05T00:00:00.000Z',
+              dashboard_elements: [
+                { type: 'vis', query: { vis_config: { type: 'looker_column' } } },
+                { type: 'vis', query: { vis_config: { type: 'looker_line' } } },
+              ],
+              dashboard_filters: [{ id: 'f1' }],
+            } as never;
+          }
+          return [] as never;
+        },
+      },
+      mockConsumerLearner,
+      { spec: ecommerceSpec, checkpoint, progress }
+    );
+    expect(staleRes.passed).toBe(false);
+
+    // Fresh dashboard matching vis types passes
+    const freshRes = await verifyTask(
+      'quiz_and_dash',
+      {
+        rawRequest: async (_m, url) => {
+          if (url === '/folders/18401/dashboards') {
+            return [{ id: '11', title: 'New Dash', updated_at: '2026-12-06T12:05:00.000Z' }] as never;
+          }
+          if (url === '/dashboards/11') {
+            return {
+              id: '11',
+              title: 'New Dash',
+              updated_at: '2026-12-06T12:05:00.000Z',
+              dashboard_elements: [
+                { type: 'vis', query: { vis_config: { type: 'looker_column' } } },
+                { type: 'vis', query: { vis_config: { type: 'looker_line' } } },
+              ],
+              dashboard_filters: [{ id: 'f1' }],
+            } as never;
+          }
+          return [] as never;
+        },
+      },
+      mockConsumerLearner,
+      { spec: ecommerceSpec, checkpoint, progress }
+    );
+    expect(freshRes.passed).toBe(true);
+    expect(isCreatedAfter('2026-12-06T12:05:00.000Z', '2026-12-06T12:00:00.000Z')).toBe(true);
+    expect(isCreatedAfter('2026-12-05T12:00:00.000Z', '2026-12-06T12:00:00.000Z')).toBe(false);
+  });
+
+  it('persists theme, layoutMode, openedTasks, quizResults, and taskFeedback cleanly', async () => {
+    const p = createDefaultProgress('991');
+    p.preferredTheme = 'dark';
+    p.preferredLayoutMode = 'stepped';
+    p.openedTasks = { t1: '2026-12-06T10:00:00Z' };
+    p.quizResults = { q1: { scorePct: 100, correctCount: 2, totalCount: 2, passed: true, completedAt: '2026-12-06T10:01:00Z' } };
+    p.taskFeedback = { t1: { rating: 'down', note: 'Need clearer screenshot', updatedAt: '2026-12-06T10:02:00Z' } };
+
+    const loaded = await loadLearnerProgress(
+      { rawRequest: async () => [{ key: 'user_991', version: 2, value: JSON.stringify(p) }] as never },
+      '991',
+      'custom_ns'
+    );
+    expect(loaded.preferredTheme).toBe('dark');
+    expect(loaded.preferredLayoutMode).toBe('stepped');
+    expect(loaded.openedTasks?.t1).toBe('2026-12-06T10:00:00Z');
+    expect(loaded.quizResults?.q1?.passed).toBe(true);
+    expect(loaded.taskFeedback?.t1?.rating).toBe('down');
+    expect(loaded.taskFeedback?.t1?.note).toBe('Need clearer screenshot');
   });
 });

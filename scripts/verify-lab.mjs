@@ -22,6 +22,8 @@ const UNSAFE_CODE_PATTERNS = [
   /localStorage\.setItem\(['"][^'"]*token/i,
 ];
 const VALID_CHECK_TYPES = new Set([
+  'dev_mode',
+  'knowledge_check',
   'dev_branch',
   'lookml_validate',
   'lookml_data_tests',
@@ -85,10 +87,11 @@ function checkSingleLocationLookmlSnippet(code, loc, errors) {
   }
 }
 
-function checkTemplates(str, loc, errors) {
+function checkTemplates(str, loc, errors, allowBlanks = false) {
   if (typeof str !== 'string') return;
   for (const m of str.matchAll(/\{\{([^}]+)\}\}/g)) {
     const token = m[1].trim();
+    if (allowBlanks && /^blank:[a-zA-Z0-9_-]+$/.test(token)) continue;
     if (!KNOWN_TEMPLATE_TOKENS.has(token)) {
       errors.push(`${loc}: unknown template token "{{${token}}}"`);
     }
@@ -123,6 +126,9 @@ export function validateSpecStatic(spec, options = {}) {
 
   const seenLabIds = new Set();
   const seenTaskIds = new Set();
+  const allQuizIds = new Set();
+  const pendingRefresherChecks = [];
+  const pendingQuizChecks = [];
 
   for (const lab of spec.labs) {
     if (!lab.id) errors.push('Lab missing id');
@@ -177,6 +183,10 @@ export function validateSpecStatic(spec, options = {}) {
       if (seenTaskIds.has(task.id)) errors.push(`Duplicate task id "${task.id}"`);
       seenTaskIds.add(task.id);
 
+      if (task.refresherTaskId) {
+        pendingRefresherChecks.push({ tLoc, refresherTaskId: task.refresherTaskId });
+      }
+
       checkTemplates(task.title, `${tLoc}.title`, errors);
       checkTemplates(task.objective, `${tLoc}.objective`, errors);
 
@@ -188,6 +198,16 @@ export function validateSpecStatic(spec, options = {}) {
         for (const chk of task.checkpoint.checks) {
           if (!VALID_CHECK_TYPES.has(chk.type)) {
             errors.push(`${tLoc}: unknown check primitive type "${chk.type}"`);
+          }
+          if (chk.type === 'knowledge_check') {
+            if (!chk.quizId) {
+              errors.push(`${tLoc}: knowledge_check requires quizId`);
+            } else {
+              pendingQuizChecks.push({ tLoc, quizId: chk.quizId });
+            }
+          }
+          if (chk.showMeHref && /^https?:\/\//i.test(chk.showMeHref) && !chk.showMeHref.startsWith('https://')) {
+            errors.push(`${tLoc}: showMeHref must use HTTPS ("${chk.showMeHref}")`);
           }
         }
       }
@@ -228,6 +248,85 @@ export function validateSpecStatic(spec, options = {}) {
           if (String(block.language || '').toLowerCase() === 'lookml') {
             checkSingleLocationLookmlSnippet(block.code, bLoc, errors);
           }
+        } else if (block.kind === 'fill_code') {
+          if (!block.template || typeof block.template !== 'string') {
+            errors.push(`${bLoc}: fill_code requires non-empty template`);
+          } else {
+            checkTemplates(block.template, bLoc, errors, true);
+            if (String(block.language || '').toLowerCase() === 'lookml') {
+              checkSingleLocationLookmlSnippet(block.template, bLoc, errors);
+            }
+          }
+          const blanks = Array.isArray(block.blanks) ? block.blanks : [];
+          if (blanks.length === 0) {
+            errors.push(`${bLoc}: fill_code requires non-empty blanks[]`);
+          }
+          const declaredIds = new Set();
+          for (const b of blanks) {
+            if (!b?.id) errors.push(`${bLoc}: fill_code blank missing id`);
+            else declaredIds.add(b.id);
+          }
+          const usedIds = new Set(
+            Array.from(String(block.template ?? '').matchAll(/\{\{blank:([a-zA-Z0-9_-]+)\}\}/g)).map((m) => m[1])
+          );
+          for (const uid of usedIds) {
+            if (!declaredIds.has(uid)) {
+              errors.push(`${bLoc}: template references undeclared blank "{{blank:${uid}}}"`);
+            }
+          }
+          for (const did of declaredIds) {
+            if (!usedIds.has(did)) {
+              errors.push(`${bLoc}: declared blank "${did}" is not used in template`);
+            }
+          }
+        } else if (block.kind === 'quiz') {
+          if (!block.quizId) {
+            errors.push(`${bLoc}: quiz requires quizId`);
+          } else {
+            allQuizIds.add(block.quizId);
+          }
+          const questions = Array.isArray(block.questions) ? block.questions : [];
+          if (questions.length === 0) {
+            errors.push(`${bLoc}: quiz requires at least 1 question`);
+          }
+          for (const [qIdx, q] of questions.entries()) {
+            const qLoc = `${bLoc}/question[${qIdx}]`;
+            checkTemplates(q?.prompt, qLoc, errors);
+            checkInlineMarkup(q?.prompt, qLoc, errors);
+            checkTemplates(q?.explanation, qLoc, errors);
+            checkInlineMarkup(q?.explanation, qLoc, errors);
+            if (!Array.isArray(q?.options) || q.options.length < 2) {
+              errors.push(`${qLoc}: quiz question requires at least 2 options`);
+            } else if (
+              typeof q.correctIndex !== 'number' ||
+              q.correctIndex < 0 ||
+              q.correctIndex >= q.options.length
+            ) {
+              errors.push(`${qLoc}: invalid correctIndex (${q.correctIndex})`);
+            }
+            if (!q?.explanation) {
+              errors.push(`${qLoc}: quiz question requires explanation`);
+            }
+            if (q?.sourceUrl) {
+              checkLink({ label: q.sourceTitle || 'Source', href: q.sourceUrl, external: true }, qLoc);
+            }
+          }
+        } else if (block.kind === 'video_cards') {
+          for (const [vIdx, item] of (block.items ?? []).entries()) {
+            const vLoc = `${bLoc}/video[${vIdx}]`;
+            checkLink({ label: item?.title || 'Video', href: item?.url, external: true }, vLoc);
+          }
+        } else if (block.kind === 'glossary') {
+          for (const [gIdx, item] of (block.items ?? []).entries()) {
+            const gLoc = `${bLoc}/term[${gIdx}]`;
+            if (!item?.term || !item?.definition) {
+              errors.push(`${gLoc}: glossary item requires term and definition`);
+            }
+            checkTemplates(item?.definition, gLoc, errors);
+            checkInlineMarkup(item?.definition, gLoc, errors);
+          }
+        } else if (block.kind === 'official_source') {
+          for (const l of block.links ?? []) checkLink({ ...l, external: l?.external ?? true }, bLoc);
         } else if (block.kind === 'callout') {
           checkTemplates(block.body, bLoc, errors);
           checkInlineMarkup(block.body, bLoc, errors);
@@ -253,6 +352,17 @@ export function validateSpecStatic(spec, options = {}) {
           for (const l of block.links ?? []) checkLink(l, bLoc);
         }
       }
+    }
+  }
+
+  for (const r of pendingRefresherChecks) {
+    if (!seenTaskIds.has(r.refresherTaskId)) {
+      errors.push(`${r.tLoc}: unknown refresherTaskId "${r.refresherTaskId}"`);
+    }
+  }
+  for (const qc of pendingQuizChecks) {
+    if (!allQuizIds.has(qc.quizId)) {
+      errors.push(`${qc.tLoc}: knowledge_check references unknown quizId "${qc.quizId}"`);
     }
   }
 

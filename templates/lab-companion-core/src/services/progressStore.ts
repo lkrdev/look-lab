@@ -1,4 +1,12 @@
-import type { PersistedProgress, RolePreviewMode, WorkflowMode } from '../schema/labSpec';
+import type {
+  LayoutMode,
+  PersistedProgress,
+  QuizResultRecord,
+  RolePreviewMode,
+  TaskFeedbackRecord,
+  ThemeMode,
+  WorkflowMode,
+} from '../schema/labSpec';
 import type { LookerBridge } from './lookerApi';
 
 interface RawArtifactRecord {
@@ -37,6 +45,13 @@ function parseProgressPayload(raw: unknown, userId: string): PersistedProgress {
   const rec = obj as Partial<PersistedProgress>;
   const mode: WorkflowMode = rec.preferredWorkflowMode === 'antigravity_cli' ? 'antigravity_cli' : 'web_ide';
   const rolePreview: RolePreviewMode = rec.rolePreview === 'consumer' ? 'consumer' : 'auto';
+  const preferredLayoutMode: LayoutMode | undefined =
+    rec.preferredLayoutMode === 'stepped' || rec.preferredLayoutMode === 'scrolling'
+      ? rec.preferredLayoutMode
+      : undefined;
+  const preferredTheme: ThemeMode | undefined =
+    rec.preferredTheme === 'dark' || rec.preferredTheme === 'light' ? rec.preferredTheme : undefined;
+
   const completedTasks: PersistedProgress['completedTasks'] = {};
   if (rec.completedTasks && typeof rec.completedTasks === 'object') {
     for (const [k, v] of Object.entries(rec.completedTasks)) {
@@ -48,11 +63,55 @@ function parseProgressPayload(raw: unknown, userId: string): PersistedProgress {
       }
     }
   }
+
+  const openedTasks: Record<string, string> = {};
+  if (rec.openedTasks && typeof rec.openedTasks === 'object') {
+    for (const [k, v] of Object.entries(rec.openedTasks)) {
+      if (typeof v === 'string' && v.trim()) {
+        openedTasks[k] = v;
+      }
+    }
+  }
+
+  const quizResults: Record<string, QuizResultRecord> = {};
+  if (rec.quizResults && typeof rec.quizResults === 'object') {
+    for (const [k, v] of Object.entries(rec.quizResults)) {
+      if (v && typeof v === 'object' && typeof v.completedAt === 'string') {
+        quizResults[k] = {
+          scorePct: Number.isFinite(Number(v.scorePct)) ? Number(v.scorePct) : 0,
+          correctCount: Number.isFinite(Number(v.correctCount)) ? Number(v.correctCount) : 0,
+          totalCount: Number.isFinite(Number(v.totalCount)) ? Number(v.totalCount) : 0,
+          passed: Boolean(v.passed),
+          completedAt: v.completedAt,
+        };
+      }
+    }
+  }
+
+  const taskFeedback: Record<string, TaskFeedbackRecord> = {};
+  if (rec.taskFeedback && typeof rec.taskFeedback === 'object') {
+    for (const [k, v] of Object.entries(rec.taskFeedback)) {
+      if (v && typeof v === 'object' && (v.rating === 'up' || v.rating === 'down') && typeof v.updatedAt === 'string') {
+        const cleanNote = typeof v.note === 'string' ? v.note.trim().slice(0, 240) : '';
+        taskFeedback[k] = {
+          rating: v.rating,
+          ...(cleanNote ? { note: cleanNote } : {}),
+          updatedAt: v.updatedAt,
+        };
+      }
+    }
+  }
+
   return {
     userId,
     completedTasks,
     preferredWorkflowMode: mode,
     rolePreview,
+    ...(preferredLayoutMode ? { preferredLayoutMode } : {}),
+    ...(preferredTheme ? { preferredTheme } : {}),
+    ...(Object.keys(openedTasks).length > 0 ? { openedTasks } : {}),
+    ...(Object.keys(quizResults).length > 0 ? { quizResults } : {}),
+    ...(Object.keys(taskFeedback).length > 0 ? { taskFeedback } : {}),
     firstOpenedAt: typeof rec.firstOpenedAt === 'string' ? rec.firstOpenedAt : undefined,
     lastSeenAt: typeof rec.lastSeenAt === 'string' ? rec.lastSeenAt : undefined,
     updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : new Date().toISOString(),

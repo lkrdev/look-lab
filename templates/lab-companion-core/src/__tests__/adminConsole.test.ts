@@ -99,6 +99,9 @@ describe('Admin Console security, RBAC fail-closed gate & utilities', () => {
                     s1: { passedAt: '2026-12-04T01:20:00Z', summary: 'Stretch Passed' },
                   },
                   preferredWorkflowMode: 'web_ide',
+                  taskFeedback: {
+                    t1: { rating: 'up', note: 'Very clear', updatedAt: '2026-12-04T01:30:00Z' },
+                  },
                 }),
               },
             ] as never;
@@ -126,6 +129,8 @@ describe('Admin Console security, RBAC fail-closed gate & utilities', () => {
     expect(ab.devBranches).toEqual(['dev-a-b-1111']);
     expect(ab.sharedBranches).toEqual(['lab/alex_brown']);
     expect(ab.api3KeyCount).toBe(1);
+    expect(ab.taskFeedback?.t1?.rating).toBe('up');
+    expect(ab.taskFeedback?.t1?.note).toBe('Very clear');
 
     const pending = snap.participants.find((p) => p.userId === '102')!;
     expect(pending.accountStatus).toBe('pending_invite');

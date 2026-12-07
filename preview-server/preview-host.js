@@ -86,10 +86,60 @@
     };
 
     const sampleRows = [
-      { name: 'Alex Rivera', email: 'alex.rivera@example-corp.com', grp: '101', status: 'active', done: allTasks.map((t) => t.id), dev: ['dev-alex-rivera-a1b2'], shared: ['lab/alex_rivera'] },
-      { name: 'Jordan Lee', email: 'jordan.lee@example-corp.com', grp: '101', status: 'active', done: allTasks.filter((t) => t.tier !== 'stretch').map((t) => t.id), dev: ['dev-jordan-lee-c3d4'], shared: [] },
-      { name: 'Sam Patel', email: 'sam.patel@example-corp.com', grp: '102', status: 'active', done: (adminConfig.labs[0]?.tasks || []).slice(0, 3).map((t) => t.id), dev: [], shared: [] },
-      { name: 'Taylor Chen', email: 'taylor.chen@example-corp.com', grp: '102', status: 'pending_invite', done: [], dev: [], shared: [] },
+      {
+        name: 'Alex Rivera',
+        email: 'alex.rivera@example-corp.com',
+        grp: '101',
+        status: 'active',
+        done: allTasks.map((t) => t.id),
+        dev: ['dev-alex-rivera-a1b2'],
+        shared: ['lab/alex_rivera'],
+        feedback: allTasks[0]
+          ? {
+              [allTasks[0].id]: {
+                rating: 'up',
+                note: 'Concept visual and comprehension check made the setup super clear.',
+                updatedAt: new Date(Date.now() - 900000).toISOString(),
+              },
+            }
+          : {},
+      },
+      {
+        name: 'Jordan Lee',
+        email: 'jordan.lee@example-corp.com',
+        grp: '101',
+        status: 'active',
+        done: allTasks.filter((t) => t.tier !== 'stretch').map((t) => t.id),
+        dev: ['dev-jordan-lee-c3d4'],
+        shared: [],
+        feedback: allTasks[1]
+          ? {
+              [allTasks[1].id]: {
+                rating: 'down',
+                note: 'Took a moment to find the chart type selector on the Explore toolbar.',
+                updatedAt: new Date(Date.now() - 600000).toISOString(),
+              },
+            }
+          : {},
+      },
+      {
+        name: 'Sam Patel',
+        email: 'sam.patel@example-corp.com',
+        grp: '102',
+        status: 'active',
+        done: (adminConfig.labs[0]?.tasks || []).slice(0, 3).map((t) => t.id),
+        dev: [],
+        shared: [],
+        feedback: allTasks[0]
+          ? {
+              [allTasks[0].id]: {
+                rating: 'up',
+                updatedAt: new Date(Date.now() - 400000).toISOString(),
+              },
+            }
+          : {},
+      },
+      { name: 'Taylor Chen', email: 'taylor.chen@example-corp.com', grp: '102', status: 'pending_invite', done: [], dev: [], shared: [], feedback: {} },
     ].map((r, i) => {
       const completed = makeCompleted(r.done);
       return {
@@ -111,6 +161,7 @@
         lastCheckpointAt: r.done.length > 0 ? new Date(Date.now() - 300000).toISOString() : null,
         workflowMode: r.done.length > 0 ? 'web_ide' : null,
         completedTasks: completed,
+        taskFeedback: r.feedback,
         labScores: scoreMap(completed),
         devBranches: r.dev,
         sharedBranches: r.shared,

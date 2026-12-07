@@ -6,12 +6,56 @@ export type LabTrack = 'consumer' | 'developer';
 export type RolePreviewMode = 'auto' | 'consumer';
 export type BlockAudience = 'all' | 'developer_only' | 'consumer_only';
 export type BuiltinDiagramId = 'content_ecosystem' | 'explore_anatomy' | 'modeler_sdlc_perf';
+export type LayoutMode = 'scrolling' | 'stepped';
+export type ThemeMode = 'light' | 'dark';
+
+export interface TaskFeedbackRecord {
+  rating: 'up' | 'down';
+  note?: string;
+  updatedAt: string;
+}
+
+export interface QuizResultRecord {
+  scorePct: number;
+  correctCount: number;
+  totalCount: number;
+  passed: boolean;
+  completedAt: string;
+}
+
+export interface FillCodeBlankSpec {
+  id: string;
+  label?: string;
+  placeholder?: string;
+  hint?: string;
+  widthCh?: number;
+}
+
+export interface QuizQuestionSpec {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  hint?: string;
+  explanation: string;
+  sourceTitle?: string;
+  sourceUrl?: string;
+}
+
+export interface CheckpointCriterionPreview {
+  id: string;
+  label: string;
+  showMeWhere?: string;
+  showMeHref?: string;
+}
 
 export interface SubcheckResult {
   id: string;
   label: string;
   passed: boolean;
   detail?: string;
+  showMeWhere?: string;
+  showMeHref?: string;
 }
 
 export interface VerificationResult {
@@ -44,6 +88,11 @@ export interface PersistedProgress {
   >;
   preferredWorkflowMode: WorkflowMode;
   rolePreview?: RolePreviewMode;
+  preferredLayoutMode?: LayoutMode;
+  preferredTheme?: ThemeMode;
+  openedTasks?: Record<string, string>;
+  quizResults?: Record<string, QuizResultRecord>;
+  taskFeedback?: Record<string, TaskFeedbackRecord>;
   firstOpenedAt?: string;
   lastSeenAt?: string;
   updatedAt: string;
@@ -204,6 +253,58 @@ export type ContentBlock =
       kind: 'live_widget';
       widgetId: string;
       audience?: BlockAudience;
+    }
+  | {
+      kind: 'fill_code';
+      title: string;
+      language: string;
+      template: string;
+      blanks: FillCodeBlankSpec[];
+      copyLabel?: string;
+      helperText?: string;
+      mode?: WorkflowMode;
+      audience?: BlockAudience;
+    }
+  | {
+      kind: 'quiz';
+      quizId: string;
+      title: string;
+      subtitle?: string;
+      difficulty?: 'beginner' | 'intermediate' | 'advanced';
+      passingScorePct?: number;
+      questions: QuizQuestionSpec[];
+      mode?: WorkflowMode;
+      audience?: BlockAudience;
+    }
+  | {
+      kind: 'video_cards';
+      title?: string;
+      items: Array<{
+        title: string;
+        duration?: string;
+        description?: string;
+        url: string;
+        badge?: string;
+      }>;
+      mode?: WorkflowMode;
+      audience?: BlockAudience;
+    }
+  | {
+      kind: 'glossary';
+      title?: string;
+      items: Array<{
+        term: string;
+        definition: string;
+      }>;
+      mode?: WorkflowMode;
+      audience?: BlockAudience;
+    }
+  | {
+      kind: 'official_source';
+      title?: string;
+      links: ActionLink[];
+      mode?: WorkflowMode;
+      audience?: BlockAudience;
     };
 
 export interface FieldRequirementSpec {
@@ -250,8 +351,29 @@ export type QueryAssertionSpec =
       buckets: ExpectedBucketBoundSpec[];
     };
 
+export interface CheckHintFields {
+  previewLabel?: string;
+  showMeWhere?: string;
+  showMeHref?: string;
+}
+
 export type CheckSpec =
-  | {
+  | ({
+      type: 'dev_mode';
+      id?: string;
+      label?: string;
+      failDetail?: string;
+      stopOnFail?: boolean;
+    } & CheckHintFields)
+  | ({
+      type: 'knowledge_check';
+      id?: string;
+      label?: string;
+      quizId: string;
+      minScorePct?: number;
+      failDetail?: string;
+    } & CheckHintFields)
+  | ({
       type: 'dev_branch';
       id?: string;
       label?: string;
@@ -260,28 +382,28 @@ export type CheckSpec =
       expectedPrefix?: string;
       failDetail?: string;
       stopOnFail?: boolean;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'lookml_validate';
       id?: string;
       label?: string;
       projectId?: string;
       failOnWarnings?: boolean;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'lookml_data_tests';
       id?: string;
       label?: string;
       projectId?: string;
       testNames?: string[];
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'explore_fields';
       model?: string;
       explore?: string;
       fields: FieldRequirementSpec[];
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'explore_guardrails';
       id?: string;
       label?: string;
@@ -290,8 +412,8 @@ export type CheckSpec =
       guardrailType: 'conditionally_filter' | 'always_filter';
       fieldContains: string;
       failDetail?: string;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'sql_pattern_check';
       id: string;
       label: string;
@@ -303,8 +425,8 @@ export type CheckSpec =
       diagnosticCommentPrefix?: string;
       passDetail?: string;
       failDetail?: string;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'query_invariant';
       id: string;
       label: string;
@@ -313,17 +435,18 @@ export type CheckSpec =
       assertions: QueryAssertionSpec[];
       passDetail?: string;
       failDetail?: string;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'dashboard_activity';
       id?: string;
       label?: string;
       requireMode?: 'any' | 'all';
       sources?: Array<'alerts' | 'schedules' | 'personal_dashboards'>;
       enforceOwnerMatch?: boolean;
+      requireAfterStepOpened?: boolean;
       failDetail?: string;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'personal_board_pin';
       excludeBoardIds?: string[];
       targetDashboardIds?: string[];
@@ -332,15 +455,17 @@ export type CheckSpec =
       boardMissingDetail?: string;
       unfilteredDetail?: string;
       missingPinDetail?: string;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'scratch_dashboard';
       excludeLookmlLinkIds?: string[];
       excludeInlineExtensions?: boolean;
       minVisTiles?: number;
       requireFilterOrTextOrNote?: boolean;
-    }
-  | {
+      requiredVisTypes?: string[];
+      requireAfterStepOpened?: boolean;
+    } & CheckHintFields)
+  | ({
       type: 'personal_look';
       model?: string;
       explore?: string;
@@ -349,8 +474,9 @@ export type CheckSpec =
       requireDynamicFields?: boolean;
       requiredFields?: string[];
       minFilters?: number;
-    }
-  | {
+      requireAfterStepOpened?: boolean;
+    } & CheckHintFields)
+  | ({
       type: 'ca_agent';
       model?: string;
       explore?: string;
@@ -359,25 +485,26 @@ export type CheckSpec =
       minGoldenQueries?: number;
       minGoldenQueryFields?: number;
       minConversationMessages?: number;
-    }
-  | {
+      requireAfterStepOpened?: boolean;
+    } & CheckHintFields)
+  | ({
       type: 'api3_creds';
       id?: string;
       label?: string;
       minActiveKeys?: number;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'published_data_app';
       id?: string;
       label?: string;
       extensionPrefix?: string;
       failDetail?: string;
-    }
-  | {
+    } & CheckHintFields)
+  | ({
       type: 'custom';
       handler: string;
       params?: Record<string, unknown>;
-    };
+    } & CheckHintFields);
 
 export interface TaskCheckpointSpec {
   title: string;
@@ -396,6 +523,8 @@ export interface LabTaskSpec {
   durationLabel: string;
   points: number;
   tier?: 'core' | 'stretch';
+  stepKind?: 'reading' | 'lab';
+  refresherTaskId?: string;
   supportsWorkflowToggle?: boolean;
   objective: string;
   blocks: ContentBlock[];
@@ -407,6 +536,7 @@ export interface LabDefinitionSpec {
   track: LabTrack;
   tier: LabTier;
   requiresDeveloper?: boolean;
+  layoutMode?: LayoutMode;
   badgeText: string;
   consumerBadgeText?: string;
   shortTitle: string;
@@ -441,6 +571,7 @@ export interface LabProgramSpec {
     consumerHeroIntro: string;
     developerHeroIntro: string;
     accentColor?: string;
+    defaultLayoutMode?: LayoutMode;
     branchPrefix: string;
     artifactNamespace: string;
     authoringTracks?: {

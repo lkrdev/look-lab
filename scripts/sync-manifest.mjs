@@ -12,6 +12,8 @@ const BASE_CORE_API_METHODS = [
 ];
 
 const CHECK_TO_API_METHODS = {
+  dev_mode: ['session'],
+  knowledge_check: [],
   dev_branch: ['update_session', 'git_branch'],
   lookml_validate: ['validate_project'],
   lookml_data_tests: ['all_lookml_tests', 'run_lookml_test'],
@@ -42,14 +44,39 @@ export function collectExternalOrigins(spec) {
     }
   };
 
+  const addOriginFromHref = (href) => {
+    if (!href || typeof href !== 'string') return;
+    try {
+      const u = new URL(href);
+      if (u.protocol === 'https:') {
+        origins.add(`${u.protocol}//${u.host}`);
+      }
+    } catch {
+      // ignore invalid URLs (caught by verify-lab.mjs)
+    }
+  };
+
   for (const card of spec.looker?.consumerHomeCards ?? []) addLink(card);
   for (const lab of spec.labs ?? []) {
     for (const task of lab.tasks ?? []) {
+      for (const chk of task.checkpoint?.checks ?? []) {
+        if (chk?.showMeHref && String(chk.showMeHref).startsWith('https://')) {
+          addOriginFromHref(chk.showMeHref);
+        }
+      }
       for (const block of task.blocks ?? []) {
         if (block.kind === 'links') {
           for (const item of block.items ?? []) addLink(item);
         } else if (block.kind === 'callout' || block.kind === 'challenge') {
           for (const item of block.links ?? []) addLink(item);
+        } else if (block.kind === 'official_source') {
+          for (const item of block.links ?? []) {
+            if (item && item.external !== false) addOriginFromHref(item.href);
+          }
+        } else if (block.kind === 'video_cards') {
+          for (const item of block.items ?? []) addOriginFromHref(item?.url);
+        } else if (block.kind === 'quiz') {
+          for (const q of block.questions ?? []) addOriginFromHref(q?.sourceUrl);
         } else if (block.kind === 'steps') {
           for (const st of block.items ?? []) {
             for (const item of st.links ?? []) addLink(item);
